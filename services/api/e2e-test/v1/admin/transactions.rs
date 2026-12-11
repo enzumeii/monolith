@@ -1162,9 +1162,19 @@ impl Server {
     pub(crate) async fn accounting(failure: Option<(&str, &'static str)>) -> (Self, usize) {
         let mut steps = flow(true, true, false, Rows::Populated);
         for step in &mut steps {
-            if step.path == "/v1/reporting/transactions" {
-                step.query
-                    .insert("end_date".into(), "2026-10-31T16:59:59.999999999Z".into());
+            if step.path == "/v1/reporting/transactions"
+                && let Reply::Json(body) = &mut step.reply
+            {
+                let details = body["transaction_details"].as_array_mut().unwrap();
+                details.push(detail(
+                    "pp_cutoff",
+                    "T0006",
+                    "2026-10-31T16:59:59Z",
+                    "THB",
+                    "25",
+                    None,
+                ));
+                body["total_items"] = json!(details.len());
             }
             if step.path == "/graphql.json" {
                 step.search_bounds = Some((
