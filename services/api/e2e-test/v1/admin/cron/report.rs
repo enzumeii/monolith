@@ -533,6 +533,7 @@ async fn cron_transaction_success_publishes_both_csvs_and_commits_mail_checkpoin
             transaction_csv.contains("STRIPE,SALE,") && transaction_csv.contains("PAYPAL,SALE,")
         );
         assert!(transaction_csv.contains("ch_123") && transaction_csv.contains("pp_sale"));
+        assert!(transaction_csv.contains("pp_cutoff"));
         assert!(item_csv.starts_with("quantity,price,currency,") && item_csv.contains("Keychain"));
 
         let requests = mail.requests.lock().unwrap();

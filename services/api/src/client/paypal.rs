@@ -70,9 +70,9 @@ impl PaypalClient {
         url.query_pairs_mut().extend_pairs([
             (
                 "start_date",
-                start.to_rfc3339_opts(SecondsFormat::AutoSi, true),
+                start.to_rfc3339_opts(SecondsFormat::Secs, true),
             ),
-            ("end_date", end.to_rfc3339_opts(SecondsFormat::AutoSi, true)),
+            ("end_date", end.to_rfc3339_opts(SecondsFormat::Secs, true)),
             ("fields", "all".into()),
             ("page_size", page_size.to_string()),
             ("page", page.to_string()),
