@@ -4,6 +4,10 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 version=0.7.10
 toolchain=$(sed -n 's/^channel = "\([^"]*\)"/\1/p' "$root/rust-toolchain.toml")
 : "${VERCEL_DX_ROOT:=$root/.tools/vercel-dx}"
+rustup_home=${RUSTUP_HOME:-$HOME/.rustup}
+mkdir -p "$rustup_home"
+exec 9>>"$rustup_home/monolith-vercel-dx.lock"
+python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX)'
 export PATH="$VERCEL_DX_ROOT/bin:$PATH"
 if ! command -v rustup >/dev/null 2>&1; then
   temporary=$(mktemp -d)
