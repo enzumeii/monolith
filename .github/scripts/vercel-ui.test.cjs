@@ -80,6 +80,41 @@ test('backoffice asset and SPA behavior survives root portal hosting',async t=>{
  assert.equal((await request('/')).status,404);
 });
 
+test('concurrent Vercel builds share one Rust and Dioxus bootstrap',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'monolith-vercel-dx-'));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const rustupHome=path.join(root,'rustup');
+ const dxRoot=path.join(root,'dx');
+ const bin=path.join(root,'bin');
+ fs.mkdirSync(bin);
+ fs.writeFileSync(path.join(bin,'rustup'),`#!/bin/sh
+set -eu
+if [ "$1" = toolchain ]; then
+ mkdir "$RUSTUP_HOME/installing"
+ sleep 0.5
+ rmdir "$RUSTUP_HOME/installing"
+fi
+`,{mode:0o755});
+ fs.writeFileSync(path.join(bin,'cargo'),`#!/bin/sh
+set -eu
+mkdir -p "$VERCEL_DX_ROOT/bin"
+printf 'install\\n' >> "$VERCEL_DX_ROOT/installs"
+printf '#!/bin/sh\\necho "dioxus 0.7.10 fixture"\\n' > "$VERCEL_DX_ROOT/bin/dx"
+chmod +x "$VERCEL_DX_ROOT/bin/dx"
+`,{mode:0o755});
+ const env={...process.env,RUSTUP_HOME:rustupHome,VERCEL_DX_ROOT:dxRoot,PATH:bin+path.delimiter+process.env.PATH};
+ const install=()=>new Promise((resolve,reject)=>{
+  const child=spawn('bash',['scripts/install-vercel-dx.sh'],{env,timeout:15000});
+  let stderr='';
+  child.stderr.on('data',data=>stderr+=data);
+  child.once('error',reject);
+  child.once('close',status=>resolve({status,stderr}));
+ });
+ const results=await Promise.all([install(),install()]);
+ for(const {status,stderr} of results) assert.equal(status,0,stderr);
+ assert.equal(fs.readFileSync(path.join(dxRoot,'installs'),'utf8'),'install\n');
+});
+
 for(const [app,prefix,basePath] of [['client-ui','root','/'],['backoffice','backoffice','backoffice']]) {
  test(`${app} build publishes composed production config without rewriting source`,t=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'monolith-ui-build-'));
