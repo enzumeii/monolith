@@ -16,12 +16,13 @@ if ! command -v rustup >/dev/null 2>&1; then
   bash "$temporary/rustup-init.sh" -y --profile minimal --default-toolchain "$toolchain"
   export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 fi
-rustup toolchain install "$toolchain" --profile minimal
-rustup target add --toolchain "$toolchain" wasm32-unknown-unknown
-if [[ -x "$VERCEL_DX_ROOT/bin/dx" ]] && [[ $("$VERCEL_DX_ROOT/bin/dx" --version) == "dioxus $version "* ]]; then
+cd "$root"
+unset RUSTUP_TOOLCHAIN
+rustup toolchain install
+if command -v dx >/dev/null 2>&1 && [[ $(dx --version) == "dioxus $version "* ]]; then
   echo "Using cached Dioxus CLI $version"
 else
   # Compile on the build host so its libc, rather than a release-binary libc, defines compatibility.
   cargo +"$toolchain" install dioxus-cli --version "$version" --locked --root "$VERCEL_DX_ROOT"
 fi
-"$VERCEL_DX_ROOT/bin/dx" --version
+dx --version

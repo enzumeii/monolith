@@ -9,10 +9,10 @@ case "$package:$prefix" in
   backoffice:backoffice|client-ui:root) ;;
   *) echo 'Unknown UI package or public prefix' >&2; exit 2 ;;
 esac
+bash "$root/scripts/install-vercel-dx.sh"
 if command -v dx >/dev/null 2>&1 && [[ $(dx --version 2>/dev/null) == "dioxus 0.7.10 "* ]]; then
   dx_command=$(command -v dx)
 else
-  bash "$root/scripts/install-vercel-dx.sh"
   dx_command="${VERCEL_DX_ROOT:-$root/.tools/vercel-dx}/bin/dx"
 fi
 cd "$root/apps/$package"
