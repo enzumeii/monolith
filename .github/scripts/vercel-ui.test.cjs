@@ -87,16 +87,24 @@ test('concurrent Vercel builds share one Rust and Dioxus bootstrap',async t=>{
  const dxRoot=path.join(root,'dx');
  const bin=path.join(root,'bin');
  fs.mkdirSync(bin);
+ fs.writeFileSync(path.join(bin,'dx'),'#!/bin/sh\nexit 1\n',{mode:0o755});
  fs.writeFileSync(path.join(bin,'rustup'),`#!/bin/sh
 set -eu
 if [ "$1" = toolchain ]; then
  mkdir "$RUSTUP_HOME/installing"
  sleep 0.5
+ if [ "$#" -eq 2 ]; then
+  cp rust-toolchain.toml "$RUSTUP_HOME/installed-toolchain.toml"
+ fi
  rmdir "$RUSTUP_HOME/installing"
 fi
 `,{mode:0o755});
  fs.writeFileSync(path.join(bin,'cargo'),`#!/bin/sh
 set -eu
+if [ "$1" = metadata ]; then
+ test -f "$RUSTUP_HOME/installed-toolchain.toml"
+ exit
+fi
 mkdir -p "$VERCEL_DX_ROOT/bin"
 printf 'install\\n' >> "$VERCEL_DX_ROOT/installs"
 printf '#!/bin/sh\\necho "dioxus 0.7.10 fixture"\\n' > "$VERCEL_DX_ROOT/bin/dx"
@@ -104,7 +112,7 @@ chmod +x "$VERCEL_DX_ROOT/bin/dx"
 `,{mode:0o755});
  const env={...process.env,RUSTUP_HOME:rustupHome,VERCEL_DX_ROOT:dxRoot,PATH:bin+path.delimiter+process.env.PATH};
  const install=()=>new Promise((resolve,reject)=>{
-  const child=spawn('bash',['scripts/install-vercel-dx.sh'],{env,timeout:15000});
+  const child=spawn('bash',['-c','bash ../../scripts/install-vercel-dx.sh && cargo metadata'],{cwd:path.resolve('apps/backoffice'),env,timeout:15000});
   let stderr='';
   child.stderr.on('data',data=>stderr+=data);
   child.once('error',reject);
@@ -113,6 +121,7 @@ chmod +x "$VERCEL_DX_ROOT/bin/dx"
  const results=await Promise.all([install(),install()]);
  for(const {status,stderr} of results) assert.equal(status,0,stderr);
  assert.equal(fs.readFileSync(path.join(dxRoot,'installs'),'utf8'),'install\n');
+ assert.deepEqual(parse(fs.readFileSync(path.join(rustupHome,'installed-toolchain.toml'),'utf8')).toolchain,parse(fs.readFileSync('rust-toolchain.toml','utf8')).toolchain);
 });
 
 for(const [app,prefix,basePath] of [['client-ui','root','/'],['backoffice','backoffice','backoffice']]) {
@@ -121,13 +130,24 @@ for(const [app,prefix,basePath] of [['client-ui','root','/'],['backoffice','back
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   for(const dir of ['scripts',`apps/${app}`,'bin']) fs.mkdirSync(path.join(root,dir),{recursive:true});
   fs.copyFileSync('scripts/build-vercel-ui.sh',path.join(root,'scripts/build-vercel-ui.sh'));
+  fs.copyFileSync('scripts/install-vercel-dx.sh',path.join(root,'scripts/install-vercel-dx.sh'));
+  fs.copyFileSync('rust-toolchain.toml',path.join(root,'rust-toolchain.toml'));
   fs.copyFileSync('scripts/compose-vercel-ui-config.mjs',path.join(root,'scripts/compose-vercel-ui-config.mjs'));
   fs.symlinkSync(path.resolve('node_modules'),path.join(root,'node_modules'),'dir');
   const local=fs.readFileSync(`apps/${app}/application.toml`,'utf8')+'\n[build_fixture]\nretained = true\n';
   fs.writeFileSync(path.join(root,`apps/${app}/application.toml`),local);
+  fs.writeFileSync(path.join(root,'bin/rustup'),`#!/bin/sh
+set -eu
+exit_code=\${TEST_RUSTUP_EXIT:-0}
+if [ "$exit_code" -ne 0 ]; then exit "$exit_code"; fi
+if [ "$1" = toolchain ] && [ "$#" -eq 2 ]; then
+ cp rust-toolchain.toml "$RUSTUP_HOME/installed-toolchain.toml"
+fi
+`,{mode:0o755});
 
   fs.writeFileSync(path.join(root,'bin/dx'),`#!/bin/sh
 if [ "$1" = --version ]; then echo 'dioxus 0.7.10 fixture'; exit 0; fi
+test -f "$RUSTUP_HOME/installed-toolchain.toml" || exit 1
 printf '%s\\n' "$@" > dx-args
 mkdir -p "$CARGO_TARGET_DIR/dx/${app}/release/web/public/assets"
 printf '<html>built</html>' > "$CARGO_TARGET_DIR/dx/${app}/release/web/public/index.html"
@@ -137,10 +157,11 @@ cp ".$asset" "$CARGO_TARGET_DIR/dx/${app}/release/web/public/assets/application.
 exit "\${TEST_BUILD_EXIT:-0}"
 `);
   fs.chmodSync(path.join(root,'bin/dx'),0o755);
-  const env={...process.env,CARGO_HOME:root,PATH:path.join(root,'bin')+path.delimiter+process.env.PATH};
+  const env={...process.env,CARGO_HOME:root,RUSTUP_HOME:path.join(root,'rustup'),VERCEL_DX_ROOT:path.join(root,'dx'),PATH:path.join(root,'bin')+path.delimiter+process.env.PATH};
   const run=(extra,selected)=>spawnSync('bash',['scripts/build-vercel-ui.sh',app,prefix,...(selected?[selected]:[])],{cwd:root,env:{...env,...extra},encoding:'utf8'});
   const built=run({});
   assert.equal(built.status,0,built.stderr);
+  assert.deepEqual(parse(fs.readFileSync(path.join(root,'rustup/installed-toolchain.toml'),'utf8')).toolchain,parse(fs.readFileSync('rust-toolchain.toml','utf8')).toolchain);
   const args=fs.readFileSync(path.join(root,`apps/${app}/dx-args`),'utf8').trim().split('\n');
   assert.equal(args[args.indexOf('--base-path')+1],basePath);
   const output=path.join(root,`apps/${app}/vercel/public`,prefix==='root'?'':prefix);
@@ -150,6 +171,9 @@ exit "\${TEST_BUILD_EXIT:-0}"
   if(app==='backoffice') assert.equal(published.conventions.catalogue_location_id,'65761018027');
   const source=path.join(root,`apps/${app}/application.toml`);
   assert.equal(fs.readFileSync(source,'utf8'),local);
+  fs.unlinkSync(path.join(root,`apps/${app}/dx-args`));
+  assert.equal(run({TEST_RUSTUP_EXIT:'19'}).status,19,'cached Dioxus does not bypass failed Rust setup');
+  assert.equal(fs.existsSync(path.join(root,`apps/${app}/dx-args`)),false,'failed setup does not start a build');
   assert.equal(run({TEST_BUILD_EXIT:'17'}).status,17);
   assert.equal(fs.readFileSync(source,'utf8'),local);
   assert.equal(run({},'application.toml').status,0,'base file remains a valid selected config');
