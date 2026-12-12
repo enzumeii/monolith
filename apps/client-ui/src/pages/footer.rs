@@ -1,4 +1,4 @@
-use crate::config::Settings;
+use crate::{config::Settings, icons::InstagramIcon};
 use dioxus::prelude::*;
 
 #[component]
@@ -18,14 +18,10 @@ pub(super) fn PortalFooter() -> Element {
                         path { d: "M14 21v-8h3l.5-3H14V8c0-.9.3-1.5 1.6-1.5H18V3.8c-.4-.1-1.8-.3-3.2-.3-3.1 0-5.1 1.8-5.1 5.2V10H7v3h2.7v8z" }
                     }
                 }
-                ContactLink { href: contact.instagram_url, label: "Enzumeii on Instagram",
-                    svg { view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "1.6", "aria-hidden": "true", "focusable": "false",
-                        rect { x: "3", y: "3", width: "18", height: "18", rx: "5" }
-                        circle { cx: "12", cy: "12", r: "4" }
-                        circle { cx: "17.5", cy: "6.5", r: "1", fill: "currentColor", stroke: "none" }
-                    }
+                ContactLink { href: contact.instagram_url, label: "zuzuroll.co on Instagram",
+                    InstagramIcon {}
                 }
-                ContactLink { href: contact.x_url, label: "Enzumeii on X (Twitter)",
+                ContactLink { href: contact.x_url, label: "zuzuroll on X",
                     svg { view_box: "0 0 24 24", fill: "none", stroke: "currentColor", stroke_width: "1.6", stroke_linejoin: "round", "aria-hidden": "true", "focusable": "false",
                         path { d: "M4 3h4l12 18h-4L4 3ZM4 21l7-8M13 11l7-8" }
                     }

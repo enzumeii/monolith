@@ -42,6 +42,7 @@ pub(crate) fn options() -> domain::dto::ConventionOptionsResponse {
                     ConventionPaymentMethod::Stripe,
                     ConventionPaymentMethod::Paypal,
                     ConventionPaymentMethod::Promptpay,
+                    ConventionPaymentMethod::AlternativePayment,
                 ]
                 .into_iter()
                 .filter(|method| money::methods(&code, std::slice::from_ref(method)).is_ok())

@@ -108,7 +108,7 @@ fn convention_options_round_trip_country_and_currency_select_values() {
         "countries": ["JP", "TH", "US"],
         "currencies": [
             {"code": "THB", "payment_methods": ["stripe", "paypal", "promptpay"]},
-            {"code": "USD", "payment_methods": ["stripe", "paypal"]}
+            {"code": "USD", "payment_methods": ["stripe", "paypal", "alternative_payment"]}
         ]
     });
     let options: crate::dto::ConventionOptionsResponse =

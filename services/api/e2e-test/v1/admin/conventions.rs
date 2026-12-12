@@ -74,6 +74,36 @@ async fn mutate(
     body_json(r).await
 }
 #[tokio::test]
+async fn conventions_alternative_payment_is_opt_in_and_can_be_removed() {
+    let f = fixture().await;
+    let c = client().await;
+    let mut value = input(f.prefix());
+    value["currency_code"] = json!("USD");
+    let created = create(&c, &f, value).await;
+    assert_eq!(created["payment_methods"], json!(["stripe", "paypal"]));
+    let path = format!("{URI}/{}", created["id"].as_str().unwrap());
+
+    for methods in [json!(["alternative_payment"]), json!(["stripe", "paypal"])] {
+        let updated = mutate(
+            &c,
+            &f,
+            "PATCH",
+            &path,
+            json!({"payment_methods": methods}),
+            200,
+        )
+        .await;
+        assert_eq!(updated["payment_methods"], methods);
+        let saved = c
+            .send(authed("GET", &path, f.root_id(), AdminRole::Admin))
+            .await
+            .unwrap();
+        assert_eq!(saved.status(), 200);
+        assert_eq!(body_json(saved).await["payment_methods"], methods);
+    }
+}
+
+#[tokio::test]
 async fn conventions_lifecycle_exact_prices_replacement_and_cascade() {
     let f = fixture().await;
     let (c, upstream) =

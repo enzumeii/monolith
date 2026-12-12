@@ -389,6 +389,15 @@ sequenceDiagram
 ```
 
 
+## Alternative payment
+
+| Surface | Responsibility |
+| --- | --- |
+| Backoffice | Convention editor persists the opt-in via the existing payment-method settings. |
+| Cart | Customer starts an attempt for the current cart, then opens the Instagram dialog with the Shopify draft number. |
+| Order API | Looks up a matching Shopify draft using a tag derived from the request and guest credential. If none can be confirmed, checks convention eligibility, current prices and stock before creating a draft. |
+| Shopify | Stores the draft at its catalog prices and records the convention total in the draft note. Shopify holds the order record. An uncertain submission can leave an extra draft if a later lookup cannot confirm it. |
+
 ## Guest checkout orchestration
 
 The public `/v1/order` routes (also `/api/v1/order`) combine the existing provider clients and stateless Shopify completion service. The customer cart initiates hosted payment; standalone return/cancel pages verify the original attempt without requiring the catalogue.

@@ -1,0 +1,41 @@
+$kind: http-request
+description: >-
+  Create an open Shopify draft for a convention with preorders and alternative_payment enabled.
+  Set vault:checkout_guest_secret to a random 32-byte secret encoded as 64 hex characters.
+  Use a new random v4 checkout_id, actual convention and selected variant IDs, and the current
+  currency and price in minor units, and a valid email address for the Shopify draft. Omit the optional note when empty. Retry the exact body,
+  ID and secret together to look up a matching draft after a lost response. If lookup finds no
+  confirmed match, a valid cart can create a new draft.
+  Shopify uses its catalog prices and shop currency. The draft note records the validated
+  total to collect in the convention currency before the optional customer note.
+  This request writes to the configured Shopify store. Use an isolated test store or controlled fixture.
+  Success example (200) is {"draft_number":"#D1234"}. A stale price or disabled method returns 409.
+  An unconfirmed creation returns 503 with instructions to try the same cart again.
+url: "{{server}}/v1/order/checkout/transfer"
+method: POST
+order: 1500
+auth:
+  type: bearer
+  credentials:
+    token: "{{vault:checkout_guest_secret}}"
+headers:
+  Content-Type: "application/json"
+body:
+  type: json
+  content: |-
+    {
+      "operation_id": "{{checkout_id}}",
+      "convention_id": "{{checkout_convention_id}}",
+      "email": "buyer@example.test",
+      "items": [{"variant_id": "{{checkout_variant_id}}", "quantity": 2, "expected_unit_price": {{checkout_unit_price}}}],
+      "expected_currency": "{{checkout_currency}}",
+      "note": "Pickup at booth"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Draft accepted", () => pm.response.to.have.status(200));
+      if (pm.response.code === 200) {
+        pm.test("Shopify draft number returned", () => pm.expect(pm.response.json().draft_number).to.match(/^#D.+$/));
+      }

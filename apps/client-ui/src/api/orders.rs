@@ -1,5 +1,7 @@
 use super::{ApiError, ApiResult, decode_background, request};
-use domain::dto::checkout::{CheckoutResponse, CreateCheckoutRequest};
+use domain::dto::checkout::{
+    CheckoutResponse, CreateCheckoutRequest, CreateTransferRequest, TransferResponse,
+};
 use reqwest::{Method, StatusCode};
 
 pub async fn create(body: &CreateCheckoutRequest, credential: &str) -> ApiResult<CheckoutResponse> {
@@ -16,6 +18,19 @@ pub async fn verify(id: &str, credential: &str) -> ApiResult<CheckoutResponse> {
     validate_identity(id, credential)?;
     decode_background(
         request(Method::POST, &format!("/order/{id}/verify"))?.bearer_auth(credential),
+    )
+    .await
+}
+
+pub async fn transfer(
+    body: &CreateTransferRequest,
+    credential: &str,
+) -> ApiResult<TransferResponse> {
+    validate_identity(&body.operation_id, credential)?;
+    decode_background(
+        request(Method::POST, "/order/checkout/transfer")?
+            .bearer_auth(credential)
+            .json(body),
     )
     .await
 }

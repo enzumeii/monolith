@@ -280,6 +280,7 @@ pub fn method_label(method: ConventionPaymentMethod) -> &'static str {
         ConventionPaymentMethod::Stripe => "Stripe",
         ConventionPaymentMethod::Paypal => "PayPal",
         ConventionPaymentMethod::Promptpay => "PromptPay",
+        ConventionPaymentMethod::AlternativePayment => "alternative payment",
     }
 }
 pub fn positive_decimal(value: &str) -> bool {

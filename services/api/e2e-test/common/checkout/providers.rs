@@ -66,6 +66,7 @@ struct Scenario {
     tags: Vec<Value>,
     fault: Option<(String, String)>,
     stock: i64,
+    extra_catalogue_variant: bool,
     policy: String,
     tracked: bool,
     reservation_valid: bool,
@@ -200,6 +201,10 @@ impl Providers {
         scenario.stock = 1;
         scenario.last_unit = true;
         scenario.stock_barrier = Some(Arc::new(tokio::sync::Barrier::new(2)));
+    }
+
+    pub fn extra_catalogue_variant(&self) {
+        self.state.lock().unwrap().extra_catalogue_variant = true;
     }
 
     pub fn inventory(&self, stock: i64, tracked: bool, policy: &str) {
@@ -692,12 +697,23 @@ fn provider_operation(path: &str, method: &Method) -> &'static str {
 }
 
 fn catalogue(scenario: &Scenario) -> Value {
-    json!({"products":{"nodes":[{"id":"gid://shopify/Product/1","title":"Synthetic product","status":"ACTIVE","description":"Synthetic product",
+    let mut response = json!({"products":{"nodes":[{"id":"gid://shopify/Product/1","title":"Synthetic product","status":"ACTIVE","description":"Synthetic product",
         "featuredImage":null,"variants":{"nodes":[{"id":"gid://shopify/ProductVariant/2","title":"Blue","sku":"SKU-E2E","image":null,"selectedOptions":[],
             "inventoryPolicy":scenario.policy,"contextualPricing":{"price":{"amount":"20.00","currencyCode":"SGD"}},
             "inventoryItem":{"id":"gid://shopify/InventoryItem/3","tracked":scenario.tracked,
                 "inventoryLevel":{"id":"gid://shopify/InventoryLevel/4","isActive":true,"quantities":[{"name":"available","quantity":scenario.stock}]}}}],
-            "pageInfo":{"hasNextPage":false,"endCursor":null}}}],"pageInfo":{"hasNextPage":false,"endCursor":null}}})
+            "pageInfo":{"hasNextPage":false,"endCursor":null}}}],"pageInfo":{"hasNextPage":false,"endCursor":null}}});
+    if scenario.extra_catalogue_variant {
+        let nodes = response["products"]["nodes"][0]["variants"]["nodes"]
+            .as_array_mut()
+            .unwrap();
+        let mut variant = nodes[0].clone();
+        variant["id"] = json!("gid://shopify/ProductVariant/5");
+        variant["title"] = json!("Green");
+        variant["sku"] = json!("SKU-E2E-GREEN");
+        nodes.push(variant);
+    }
+    response
 }
 
 fn draft_id(scenario: &Scenario) -> String {
@@ -729,7 +745,7 @@ fn draft(scenario: &Scenario) -> Value {
         .iter()
         .map(|line| json!({"quantity":line["quantity"],"variant":{"id":line["variantId"]}}))
         .collect();
-    json!({"draftOrder":{"id":draft_id(scenario),"createdAt":scenario.draft_created_at,"ready":true,"status":if scenario.completed {"COMPLETED"} else {"OPEN"},
+    json!({"draftOrder":{"id":draft_id(scenario),"name":"#D1","createdAt":scenario.draft_created_at,"ready":true,"status":if scenario.completed {"COMPLETED"} else {"OPEN"},
         "tags":scenario.tags,"customAttributes":scenario.draft_input["customAttributes"].as_array().cloned().unwrap_or_default(),
         "email":scenario.draft_input["email"],"reserveInventoryUntil":reservation,
         "lineItems":{"nodes":lines,"pageInfo":{"hasNextPage":false,"endCursor":null}},
@@ -738,8 +754,21 @@ fn draft(scenario: &Scenario) -> Value {
 }
 
 fn draft_search(scenario: &Scenario, body: &Value) -> Value {
-    assert_eq!(body["variables"]["first"], 250);
     let query = body["variables"]["query"].as_str().unwrap();
+    if let Some(tag) = query
+        .strip_prefix("tag:'qr-")
+        .and_then(|value| value.strip_suffix("'"))
+    {
+        assert_eq!(body["variables"]["first"], 2);
+        let matched = scenario.tags.contains(&json!(format!("qr-{tag}")));
+        let nodes = if matched {
+            vec![draft(scenario)["draftOrder"].clone()]
+        } else {
+            Vec::new()
+        };
+        return json!({"draftOrders":{"nodes":nodes,"pageInfo":{"hasNextPage":false,"endCursor":null}}});
+    }
+    assert_eq!(body["variables"]["first"], 250);
     let metadata = if scenario.draft_input.is_object() {
         metadata_mode(scenario)
     } else {

@@ -816,6 +816,8 @@ pub(crate) enum CompletionDraftStatus {
 pub(crate) struct CompletionDraft {
     pub id: ShopifyId,
     #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
     pub created_at: Option<chrono::DateTime<chrono::Utc>>,
     pub ready: bool,
     #[serde(default)]

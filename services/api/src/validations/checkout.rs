@@ -11,7 +11,9 @@ use axum::{
     extract::rejection::BytesRejection,
     http::{HeaderMap, StatusCode, header::AUTHORIZATION},
 };
-use domain::dto::checkout::{CreateCheckoutRequest, MAX_CHECKOUT_NOTE_CHARS};
+use domain::dto::checkout::{
+    CheckoutItemInput, CreateCheckoutRequest, CreateTransferRequest, MAX_CHECKOUT_NOTE_CHARS,
+};
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use uuid::Uuid;
@@ -46,24 +48,47 @@ pub(crate) fn body_error(status: StatusCode) -> AppError {
 pub(crate) fn create(request: &CreateCheckoutRequest) -> Result<(), AppError> {
     id(&request.operation_id)?;
     id(&request.convention_id)?;
-    let email = super::common::email(&request.email, "email must be a valid email address")?;
-    if email != request.email {
+    validate_email(&request.email)?;
+    purchase(
+        &request.items,
+        &request.expected_currency,
+        request.note.as_deref(),
+    )
+}
+
+pub(crate) fn transfer(request: &CreateTransferRequest) -> Result<(), AppError> {
+    id(&request.operation_id)?;
+    id(&request.convention_id)?;
+    validate_email(&request.email)?;
+    purchase(
+        &request.items,
+        &request.expected_currency,
+        request.note.as_deref(),
+    )
+}
+
+fn validate_email(value: &str) -> Result<(), AppError> {
+    let email = super::common::email(value, "email must be a valid email address")?;
+    if email != value {
         return Err(invalid("email must not contain surrounding whitespace"));
     }
-    if !(1..=100).contains(&request.items.len()) {
+    Ok(())
+}
+
+fn purchase(
+    items: &[CheckoutItemInput],
+    currency: &str,
+    note: Option<&str>,
+) -> Result<(), AppError> {
+    if !(1..=100).contains(&items.len()) {
         return Err(invalid("items must contain 1 to 100 distinct variants"));
     }
-    if request.expected_currency.len() != 3
-        || !request
-            .expected_currency
-            .bytes()
-            .all(|byte| byte.is_ascii_uppercase())
-    {
+    if currency.len() != 3 || !currency.bytes().all(|byte| byte.is_ascii_uppercase()) {
         return Err(invalid(
             "expected_currency must be an uppercase currency code",
         ));
     }
-    if let Some(note) = &request.note {
+    if let Some(note) = note {
         if note.chars().count() > MAX_CHECKOUT_NOTE_CHARS {
             return Err(invalid("note must contain at most 2000 characters"));
         }
@@ -75,7 +100,7 @@ pub(crate) fn create(request: &CreateCheckoutRequest) -> Result<(), AppError> {
         }
     }
     let mut variants = HashSet::new();
-    for item in &request.items {
+    for item in items {
         let variant = if item.variant_id.starts_with("gid:") {
             let variant = ShopifyId::new(&item.variant_id)
                 .and_then(|variant| variant.number("ProductVariant"))

@@ -11,7 +11,9 @@ use axum::{
     },
     http::{HeaderMap, Uri},
 };
-use domain::dto::checkout::{CheckoutResponse, CreateCheckoutRequest};
+use domain::dto::checkout::{
+    CheckoutResponse, CreateCheckoutRequest, CreateTransferRequest, TransferResponse,
+};
 use serde_json::{Value, json};
 
 pub(crate) async fn create(
@@ -29,6 +31,24 @@ pub(crate) async fn create(
     let config = super::dependencies::checkout_settings(&state)?;
     Ok(Json(
         services::checkout::create(&state.pool, config, &clients, &request, &guest_hash).await?,
+    ))
+}
+
+pub(crate) async fn transfer(
+    State(state): State<AppState>,
+    uri: Uri,
+    headers: HeaderMap,
+    body: Result<Json<CreateTransferRequest>, JsonRejection>,
+) -> Result<Json<TransferResponse>, AppError> {
+    validations::checkout::no_query(uri.query())?;
+    let guest_hash = validations::checkout::credential(&headers)?;
+    let Json(request) = body.map_err(|error| validations::checkout::body_error(error.status()))?;
+    validations::checkout::transfer(&request)?;
+    let shopify = super::dependencies::shopify_client(&state)?;
+    let config = super::dependencies::checkout_settings(&state)?;
+    Ok(Json(
+        services::checkout::transfer::create(&state.pool, config, shopify, &request, &guest_hash)
+            .await?,
     ))
 }
 
