@@ -6,6 +6,7 @@ pub enum ConventionPaymentMethod {
     Stripe,
     Paypal,
     Promptpay,
+    AlternativePayment,
 }
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]

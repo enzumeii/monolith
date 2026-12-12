@@ -19,9 +19,9 @@ fn contact_links_expose_accessible_names_and_safe_external_destinations() {
         ("https://facebook.example.test/shop", "Enzumeii on Facebook"),
         (
             "https://instagram.example.test/shop",
-            "Enzumeii on Instagram",
+            "zuzuroll.co on Instagram",
         ),
-        ("https://x.example.test/shop", "Enzumeii on X (Twitter)"),
+        ("https://x.example.test/shop", "zuzuroll on X"),
         ("https://tiktok.example.test/@shop", "Enzumeii on TikTok"),
     ]) {
         let anchor = link.split("</a>").next().expect("contact anchor");

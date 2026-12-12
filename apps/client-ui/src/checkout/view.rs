@@ -1,6 +1,7 @@
 use super::{
     browser,
     model::{self, Attempt},
+    transfer::TransferControls,
 };
 use crate::{api, cart::Cart, pages::ConventionFrame, route::Route};
 use dioxus::prelude::*;
@@ -56,6 +57,7 @@ pub fn CheckoutControls(
     let delayed_recovery = use_signal(|| false);
     let mut submitting = use_signal(|| false);
     let provider_open = use_signal(|| false);
+    let transfer_submitting = use_signal(|| false);
     let saved_slug = slug.clone();
     let convention = snapshot.convention_id.clone();
     let saved = use_resource(move || {
@@ -138,25 +140,34 @@ pub fn CheckoutControls(
         note: note.read().clone(),
     };
     let card_customer = paypal_customer.clone();
+    let transfer_enabled = payment_methods.contains(&ConventionPaymentMethod::AlternativePayment);
+    let show_online = !transfer_enabled
+        || payment_methods.contains(&ConventionPaymentMethod::Stripe)
+        || payment_methods.contains(&ConventionPaymentMethod::Paypal);
+    let transfer_allowed = note_error.is_none() && matches!(saved_state, Some(Ok(_)));
+    let transfer_snapshot = snapshot.clone();
+    let transfer_quote = quote.clone();
     rsx! {
         section { class: "panel checkout-controls", aria_label: "Payment",
             h3 { "Payment" }
-            label { r#for: "checkout-email", "Confirmation email" }
-            input {
-                id: "checkout-email",
-                r#type: "email",
-                autocomplete: "email",
-                required: true,
-                value: "{email}",
-                disabled: *busy.read(),
-                oninput: move |event| email.set(event.value()),
-                placeholder: "you@example.com",
-            }
-            p { class: "hint",
-                "Your order confirmation will be sent to this email. Show it at the convention to confirm your preorder."
-            }
-            if !email.read().is_empty() && !model::valid_email(&email.read()) {
-                p { class: "hint", "Enter a valid email address to continue." }
+            if show_online {
+                label { r#for: "checkout-email", "Confirmation email" }
+                input {
+                    id: "checkout-email",
+                    r#type: "email",
+                    autocomplete: "email",
+                    required: true,
+                    value: "{email}",
+                    disabled: *busy.read(),
+                    oninput: move |event| email.set(event.value()),
+                    placeholder: "you@example.com",
+                }
+                p { class: "hint",
+                    "Your order confirmation will be sent to this email. Show it at the convention to confirm your preorder."
+                }
+                if !email.read().is_empty() && !model::valid_email(&email.read()) {
+                    p { class: "hint", "Enter a valid email address to continue." }
+                }
             }
             label { r#for: "checkout-note", "Order note (optional)" }
             textarea {
@@ -261,8 +272,19 @@ pub fn CheckoutControls(
                     }
                 }
             }
-            p { class: "hint", "Wallet availability depends on your device and the payment gateway." }
-            if *busy.read() {
+            TransferControls {
+                snapshot: transfer_snapshot,
+                quote: transfer_quote,
+                note: note.read().clone(),
+                enabled: transfer_enabled,
+                allowed: transfer_allowed,
+                busy,
+                submitting: transfer_submitting,
+            }
+            if show_online {
+                p { class: "hint", "Wallet availability depends on your device and the payment gateway." }
+            }
+            if *busy.read() && !*transfer_submitting.read() {
                 LoadingMessage { message: "Preparing your secure payment…" }
             }
             ErrorMessage { message: error.read().clone().or_else(|| saved_state.and_then(Result::err)) }

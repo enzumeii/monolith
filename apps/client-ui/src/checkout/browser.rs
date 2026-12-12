@@ -3,7 +3,9 @@ pub use crate::api::delay;
 use super::model::{self, Attempt};
 use crate::cart::Cart;
 use dioxus::{document::Eval, prelude::*};
-use domain::dto::checkout::{CheckoutProvider, CheckoutResponse, CreateCheckoutRequest};
+use domain::dto::checkout::{
+    CheckoutProvider, CheckoutResponse, CreateCheckoutRequest, CreateTransferRequest,
+};
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 
@@ -13,6 +15,14 @@ struct Reply {
     #[serde(default)]
     value: Value,
     error: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct TransferAttempt {
+    operation_id: String,
+    secret: String,
+    note: Option<String>,
+    draft_number: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -76,6 +86,47 @@ pub async fn ignored(attempt: &Attempt) -> Result<bool, String> {
 
 pub async fn abandon(attempt: &Attempt) -> Result<Cart, String> {
     attempt_action(attempt, "abandon").await
+}
+
+pub async fn transfer_draft(
+    cart: &Cart,
+    mut request: CreateTransferRequest,
+) -> Result<String, String> {
+    let identity = serde_json::to_string(&(
+        &cart.checkout_id,
+        &cart.convention_id,
+        &request.expected_currency,
+        &request.items,
+    ))
+    .map_err(|_| "Unable to prepare the transfer request.")?;
+    let mut eval = evaluate(&json!({
+        "action": "transfer",
+        "identity": identity,
+        "convention_id": cart.convention_id,
+        "cart_id": cart.checkout_id,
+        "note": request.note,
+    }))?;
+    let attempt: TransferAttempt = receive(&mut eval).await?;
+    if let Some(draft_number) = attempt.draft_number {
+        return Ok(draft_number);
+    }
+    request.operation_id = attempt.operation_id;
+    request.note = attempt.note;
+    let number = crate::api::orders::transfer(&request, &attempt.secret)
+        .await
+        .map_err(|error| error.message)?
+        .draft_number;
+    if number.trim().is_empty() {
+        return Err("The shop could not return your draft order number. Try again.".into());
+    }
+    let mut eval = evaluate(&json!({
+        "action": "transfer_complete",
+        "identity": identity,
+        "operation_id": request.operation_id,
+        "draft_number": number,
+    }))?;
+    let _ = receive::<()>(&mut eval).await;
+    Ok(number)
 }
 
 pub async fn navigate(url: &str) -> Result<(), String> {

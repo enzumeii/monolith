@@ -129,6 +129,7 @@ pub(crate) fn method_values(methods: &[ConventionPaymentMethod]) -> Vec<String> 
                 ConventionPaymentMethod::Stripe => "stripe",
                 ConventionPaymentMethod::Paypal => "paypal",
                 ConventionPaymentMethod::Promptpay => "promptpay",
+                ConventionPaymentMethod::AlternativePayment => "alternative_payment",
             }
             .to_owned()
         })

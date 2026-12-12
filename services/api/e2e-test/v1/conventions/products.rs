@@ -196,7 +196,12 @@ async fn catalogue_payment_capabilities_follow_saved_method_updates() {
     let f = fixture().await;
     let (id, slug) = event(&f).await;
     let c = common::client().await;
-    for methods in [vec!["stripe"], vec!["paypal"], vec!["stripe", "paypal"]] {
+    for methods in [
+        vec!["stripe"],
+        vec!["paypal"],
+        vec!["alternative_payment"],
+        vec!["stripe", "paypal"],
+    ] {
         sqlx::query("UPDATE conventions SET payment_methods = $1 WHERE id = $2")
             .bind(&methods)
             .bind(id)

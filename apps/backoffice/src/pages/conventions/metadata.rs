@@ -250,7 +250,7 @@ pub fn MetadataFields(
             div { label { class: "convention-label", r#for: "convention-end", "Event ends on" } input { id: "convention-end", r#type: "date", required: true, value: current.end, oninput: move |event| draft.write().end = event.value() } }
         }
         fieldset { legend { "Payment methods" }
-            for method in [ConventionPaymentMethod::Stripe, ConventionPaymentMethod::Paypal, ConventionPaymentMethod::Promptpay] {
+            for method in [ConventionPaymentMethod::Stripe, ConventionPaymentMethod::Paypal, ConventionPaymentMethod::Promptpay, ConventionPaymentMethod::AlternativePayment] {
                 if available.contains(&method) || current.methods.contains(&method) {
                     label { class: "convention-checkbox",
                         input { r#type: "checkbox", checked: current.methods.contains(&method), disabled: !available.contains(&method) && !current.methods.contains(&method), onchange: move |event| { let mut next = draft.write(); next.methods.retain(|value| *value != method); if event.checked() { next.methods.push(method); } } }

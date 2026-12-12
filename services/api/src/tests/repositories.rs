@@ -67,6 +67,7 @@ async fn exercise_migrations(upgrade: bool) {
             20_261_024_000_000,
             20_261_024_010_000,
             20_261_025_010_000,
+            20_261_025_100_000,
         ]
     );
     if upgrade {

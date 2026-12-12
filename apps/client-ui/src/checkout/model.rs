@@ -3,7 +3,7 @@ use domain::dto::{
     ConventionQuote,
     checkout::{
         CheckoutItemInput, CheckoutNextAction, CheckoutProvider, CheckoutResponse, CheckoutStatus,
-        CreateCheckoutRequest, MAX_CHECKOUT_NOTE_CHARS,
+        CreateCheckoutRequest, CreateTransferRequest, MAX_CHECKOUT_NOTE_CHARS,
     },
 };
 use serde::{Deserialize, Serialize};
@@ -66,52 +66,34 @@ pub fn request(
     {
         return Err("Enter a valid confirmation email and review your current cart total.".into());
     }
-    let mut seen = HashSet::new();
-    let mut total = 0_i64;
-    let mut items = Vec::new();
-    for item in &snapshot.items {
-        let line = quote
-            .items
-            .iter()
-            .find(|line| line.variant_id == item.variant_id && line.quantity == item.quantity)
-            .filter(|line| seen.insert(line.variant_id.clone()))
-            .ok_or("Your cart has changed. Review its current total before paying.")?;
-        let amount = minor(&line.unit_price, &quote.currency_code)
-            .filter(|v| *v > 0)
-            .ok_or("The current price cannot be used for payment.")?;
-        if minor(&item.accepted_unit_price, &quote.currency_code) != Some(amount)
-            || !(1..=999).contains(&item.quantity)
-        {
-            return Err("Prices have changed. Accept the updated prices before paying.".into());
-        }
-        let line_total = amount
-            .checked_mul(i64::from(item.quantity))
-            .ok_or("The cart total is too large.")?;
-        if minor(&line.line_total, &quote.currency_code) != Some(line_total) {
-            return Err(
-                "The shop returned an invalid total. Contact the shop before paying.".into(),
-            );
-        }
-        total = total
-            .checked_add(line_total)
-            .ok_or("The cart total is too large.")?;
-        items.push(CheckoutItemInput {
-            variant_id: item.variant_id.clone(),
-            quantity: item.quantity,
-            expected_unit_price: amount,
-        });
-    }
-    if minor(&quote.total, &quote.currency_code) != Some(total)
-        || minor(&quote.subtotal, &quote.currency_code) != Some(total)
-        || minor(&quote.shipping, &quote.currency_code) != Some(0)
-    {
-        return Err("The shop returned an invalid total. Contact the shop before paying.".into());
-    }
     Ok(CreateCheckoutRequest {
         operation_id: String::new(),
         convention_id: snapshot.convention_id.clone(),
         email: email.into(),
         provider,
+        items: checkout_items(snapshot, quote)?,
+        expected_currency: quote.currency_code.clone(),
+        note: (!note.trim().is_empty()).then(|| note.into()),
+    })
+}
+
+pub fn transfer_request(
+    snapshot: &Cart,
+    quote: &ConventionQuote,
+    note: &str,
+) -> Result<CreateTransferRequest, String> {
+    validate_note(note)?;
+    if snapshot.items.is_empty()
+        || snapshot.items.len() > 100
+        || quote.items.len() != snapshot.items.len()
+    {
+        return Err("Review the items and current total in your cart.".into());
+    }
+    let mut items = checkout_items(snapshot, quote)?;
+    items.sort_unstable_by(|first, second| first.variant_id.cmp(&second.variant_id));
+    Ok(CreateTransferRequest {
+        operation_id: String::new(),
+        convention_id: snapshot.convention_id.clone(),
         items,
         expected_currency: quote.currency_code.clone(),
         note: (!note.trim().is_empty()).then(|| note.into()),
@@ -234,6 +216,54 @@ fn minor(value: &str, currency: &str) -> Option<i64> {
         return None;
     }
     format!("{whole}{fraction}").parse().ok()
+}
+
+fn checkout_items(
+    snapshot: &Cart,
+    quote: &ConventionQuote,
+) -> Result<Vec<CheckoutItemInput>, String> {
+    let mut seen = HashSet::new();
+    let mut total = 0_i64;
+    let mut items = Vec::new();
+    for item in &snapshot.items {
+        let line = quote
+            .items
+            .iter()
+            .find(|line| line.variant_id == item.variant_id && line.quantity == item.quantity)
+            .filter(|line| seen.insert(line.variant_id.clone()))
+            .ok_or("Your cart has changed. Review its current total before paying.")?;
+        let amount = minor(&line.unit_price, &quote.currency_code)
+            .filter(|v| *v > 0)
+            .ok_or("The current price cannot be used for payment.")?;
+        if minor(&item.accepted_unit_price, &quote.currency_code) != Some(amount)
+            || !(1..=999).contains(&item.quantity)
+        {
+            return Err("Prices have changed. Accept the updated prices before paying.".into());
+        }
+        let line_total = amount
+            .checked_mul(i64::from(item.quantity))
+            .ok_or("The cart total is too large.")?;
+        if minor(&line.line_total, &quote.currency_code) != Some(line_total) {
+            return Err(
+                "The shop returned an invalid total. Contact the shop before paying.".into(),
+            );
+        }
+        total = total
+            .checked_add(line_total)
+            .ok_or("The cart total is too large.")?;
+        items.push(CheckoutItemInput {
+            variant_id: item.variant_id.clone(),
+            quantity: item.quantity,
+            expected_unit_price: amount,
+        });
+    }
+    if minor(&quote.total, &quote.currency_code) != Some(total)
+        || minor(&quote.subtotal, &quote.currency_code) != Some(total)
+        || minor(&quote.shipping, &quote.currency_code) != Some(0)
+    {
+        return Err("The shop returned an invalid total. Contact the shop before paying.".into());
+    }
+    Ok(items)
 }
 
 #[cfg(test)]

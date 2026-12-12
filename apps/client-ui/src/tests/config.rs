@@ -58,6 +58,11 @@ fn deployment_configs_select_public_api_without_changing_local_urls() {
         production.api.base_url,
         "https://convention.example.test/api/v1"
     );
+    assert_eq!(
+        production.contact.instagram_url,
+        "https://www.instagram.com/zuzuroll.co"
+    );
+    assert_eq!(production.contact.x_url, "https://x.com/zuzuroll");
     for (overlay, expected) in [(
         include_str!("../../application.local.toml"),
         "http://localhost:3000/v1",

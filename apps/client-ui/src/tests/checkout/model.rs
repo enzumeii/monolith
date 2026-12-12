@@ -366,3 +366,19 @@ fn saved_payload_preserves_original_note_and_accepts_legacy_payload_without_note
     invalid.note = Some("\0".into());
     assert!(!saved_request_matches(&attempt, &invalid));
 }
+
+#[test]
+fn transfer_preserves_quoted_line_items_and_note_without_collecting_email() {
+    let snapshot = cart("12.30");
+    let quote = quoted("USD", "12.30", "24.60", "0.00");
+    let body = transfer_request(&snapshot, &quote, "Pickup day 1").expect("valid transfer");
+    assert_eq!(body.convention_id, snapshot.convention_id);
+    assert_eq!(body.items[0].variant_id, snapshot.items[0].variant_id);
+    assert_eq!(body.items[0].quantity, 2);
+    assert_eq!(body.items[0].expected_unit_price, 1230);
+    assert_eq!(body.note.as_deref(), Some("Pickup day 1"));
+    let json = serde_json::to_value(body).expect("wire request");
+    assert!(json.get("email").is_none());
+    assert!(json.get("provider").is_none());
+    assert!(transfer_request(&cart("12.00"), &quote, "").is_err());
+}

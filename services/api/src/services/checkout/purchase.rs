@@ -1,5 +1,6 @@
 use super::{AdvanceError, CheckoutClients, conflict, correlation, provider_name, unavailable};
 use crate::{
+    client::shopify::ShopifyClient,
     config::CheckoutSettings,
     error::{AppError, upstream},
     models::{
@@ -14,8 +15,8 @@ use crate::{
 };
 use chrono::{Duration, Utc};
 use domain::dto::{
-    CatalogueInventoryPolicy,
-    checkout::{CheckoutMoney, CheckoutProvider, CreateCheckoutRequest},
+    CatalogueInventoryPolicy, ConventionPaymentMethod,
+    checkout::{CheckoutItemInput, CheckoutMoney, CheckoutProvider, CreateCheckoutRequest},
 };
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
@@ -34,12 +35,12 @@ pub(super) struct PreparedPurchase {
     slug: Option<String>,
 }
 
-struct PreparedItem {
+pub(super) struct PreparedItem {
     variant_id: Uuid,
     shopify_product_id: String,
-    shopify_variant_id: String,
-    quantity: u32,
-    unit_price_minor: i64,
+    pub(super) shopify_variant_id: String,
+    pub(super) quantity: u32,
+    pub(super) unit_price_minor: i64,
 }
 
 pub(super) async fn prepare(
@@ -67,7 +68,12 @@ pub(super) async fn prepare(
     let (account_id, environment, settlement_currency) =
         provider_identity(settings, clients, request.provider, existing).await?;
     let selected = repositories::conventions::variants(pool, convention_id).await?;
-    let (items, total) = prepare_items(request, &selected, &convention.currency_code, provider)?;
+    let method = match request.provider {
+        CheckoutProvider::Stripe => ConventionPaymentMethod::Stripe,
+        CheckoutProvider::Paypal => ConventionPaymentMethod::Paypal,
+    };
+    let (items, total) =
+        prepare_items(&request.items, &selected, &convention.currency_code, method)?;
     if provider == "stripe" {
         validate_stripe_minimum(
             settlement_currency.as_deref(),
@@ -130,7 +136,7 @@ pub(super) async fn reserve(
     purchase: &PreparedPurchase,
     token: Uuid,
 ) -> Result<(), AdvanceError> {
-    if let Err(error) = validate_stock(settings, clients, purchase).await {
+    if let Err(error) = validate_stock(settings, clients.shopify, &purchase.items, false).await {
         if checkout.correlation_version == correlation::INDEPENDENT_VERSION
             && checkout.payment_state == PaymentState::NotStarted
             && checkout.provider_resource_id.is_none()
@@ -913,16 +919,16 @@ fn return_url(settings: &CheckoutSettings, slug: &str, id: Uuid, template: &str)
     )
 }
 
-fn prepare_items(
-    request: &CreateCheckoutRequest,
+pub(super) fn prepare_items(
+    requested: &[CheckoutItemInput],
     selected: &[crate::models::conventions::ConventionVariant],
     currency: &str,
-    provider: &str,
+    method: ConventionPaymentMethod,
 ) -> Result<(Vec<PreparedItem>, i64), AppError> {
     let mut items = Vec::new();
     let mut seen = BTreeSet::new();
     let mut total = 0i64;
-    for input in &request.items {
+    for input in requested {
         let internal_id = Uuid::parse_str(&input.variant_id).ok();
         let variant = selected
             .iter()
@@ -935,15 +941,9 @@ fn prepare_items(
             return Err(conflict("Invalid checkout item selection"));
         }
         let money = exact(0, currency)?;
-        let canonical = services::conventions::money::validate(
-            &variant.final_price,
-            currency,
-            &[match request.provider {
-                CheckoutProvider::Stripe => domain::dto::ConventionPaymentMethod::Stripe,
-                CheckoutProvider::Paypal => domain::dto::ConventionPaymentMethod::Paypal,
-            }],
-        )
-        .map_err(|_| conflict("Invalid convention price"))?;
+        let canonical =
+            services::conventions::money::validate(&variant.final_price, currency, &[method])
+                .map_err(|_| conflict("Invalid convention price"))?;
         let unit_price_minor = money.parse_amount(&canonical)?;
         if input.expected_unit_price != unit_price_minor {
             return Err(conflict("Convention price changed; refresh the cart"));
@@ -965,23 +965,24 @@ fn prepare_items(
     if items.is_empty()
         || items.len() > 100
         || total <= 0
-        || (provider == "stripe" && total > 99_999_999)
+        || (method == ConventionPaymentMethod::Stripe && total > 99_999_999)
     {
         return Err(conflict("Invalid checkout total or item count"));
     }
     Ok((items, total))
 }
 
-async fn validate_stock(
+pub(super) async fn validate_stock(
     settings: &CheckoutSettings,
-    clients: &CheckoutClients<'_>,
-    purchase: &PreparedPurchase,
+    shopify: &ShopifyClient,
+    items: &[PreparedItem],
+    allow_backorder: bool,
 ) -> Result<(), AppError> {
     let location =
         crate::validations::inventories::parse_location_id(&settings.shopify_location_id)
             .ok_or_else(|| conflict("Invalid Shopify checkout location"))?;
     let mut ids = BTreeSet::new();
-    for item in &purchase.items {
+    for item in items {
         ids.insert(
             ShopifyId::new(&item.shopify_product_id)
                 .map_err(|error| upstream(error))?
@@ -1001,7 +1002,7 @@ async fn validate_stock(
         None,
         |after| async move {
             let page = services::catalogue::products(
-                clients.shopify,
+                shopify,
                 location.clone(),
                 PageRequest { first: 100, after },
                 Some(search),
@@ -1015,18 +1016,20 @@ async fn validate_stock(
         |products| {
             for product in products {
                 for variant in product.variants {
-                    if let Some(item) = purchase
-                        .items
+                    if let Some(item) = items
                         .iter()
                         .find(|item| item.shopify_variant_id == variant.id)
                     {
+                        let available = match variant.inventory_policy {
+                            CatalogueInventoryPolicy::Deny => variant
+                                .available_quantity
+                                .is_some_and(|available| available >= i64::from(item.quantity)),
+                            CatalogueInventoryPolicy::Continue => allow_backorder,
+                        };
                         if product.id != item.shopify_product_id
                             || !variant.eligible
                             || !variant.tracked
-                            || variant.inventory_policy != CatalogueInventoryPolicy::Deny
-                            || variant
-                                .available_quantity
-                                .is_none_or(|available| available < i64::from(item.quantity))
+                            || !available
                         {
                             return Err(conflict("Selected inventory is unavailable"));
                         }
@@ -1039,7 +1042,7 @@ async fn validate_stock(
         |error| upstream(error),
     )
     .await?;
-    if found.len() != purchase.items.len() {
+    if found.len() != items.len() {
         return Err(conflict("Selected inventory is unavailable"));
     }
     Ok(())

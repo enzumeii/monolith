@@ -578,10 +578,16 @@ async fn options_intrinsic_policy_authentication_and_unexpected_body() {
     };
     assert_eq!(
         find("THB")["payment_methods"],
-        json!(["stripe", "paypal", "promptpay"])
+        json!(["stripe", "paypal", "promptpay", "alternative_payment"])
     );
-    assert_eq!(find("USD")["payment_methods"], json!(["stripe", "paypal"]));
-    assert_eq!(find("KWD")["payment_methods"], json!(["stripe"]));
+    assert_eq!(
+        find("USD")["payment_methods"],
+        json!(["stripe", "paypal", "alternative_payment"])
+    );
+    assert_eq!(
+        find("KWD")["payment_methods"],
+        json!(["stripe", "alternative_payment"])
+    );
     assert!(currencies.iter().all(|currency| currency["code"] != "ZZZ"));
     let unknown_query = format!("{path}?unused=true");
     assert_eq!(

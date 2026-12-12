@@ -18,6 +18,7 @@ query: |
     draftOrders(first: $first, after: $after, query: $query, sortKey: $sortKey) {
       nodes {
         id
+        name
         createdAt
         ready
         status

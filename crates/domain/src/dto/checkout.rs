@@ -24,6 +24,22 @@ pub struct CreateCheckoutRequest {
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
+pub struct CreateTransferRequest {
+    pub operation_id: String,
+    pub convention_id: String,
+    pub items: Vec<CheckoutItemInput>,
+    pub expected_currency: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct TransferResponse {
+    pub draft_number: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
 pub struct CheckoutItemInput {
     pub variant_id: String,
     pub quantity: u32,

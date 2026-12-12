@@ -1,5 +1,5 @@
 $kind: http-request
-description: "Admin country and intrinsic currency/payment options. 200 returns countries as sorted assigned ISO alpha-2 codes (for example JP, TH, US), plus supported currencies with code and payment_methods, derived from the existing currency precision and provider rules; no runtime currency allowlist is required. Unknown parameters/body 400; missing/invalid/expired credentials 401. No database or provider business calls."
+description: "Admin country and intrinsic currency/payment options. 200 returns countries as sorted assigned ISO alpha-2 codes (for example JP, TH, US), plus supported currencies with code and payment_methods, derived from the existing currency precision and provider rules; no runtime currency allowlist is required. Every returned currency includes alternative_payment, which staff can opt in to per convention. Unknown parameters/body 400; missing/invalid/expired credentials 401. No database or provider business calls."
 url: "{{server}}/v1/admin/conventions/options"
 method: GET
 order: 7500
@@ -19,10 +19,10 @@ scripts:
         pm.expect(options.countries).to.include.members(["JP", "TH", "US"]);
         pm.expect(options.countries).not.to.include("ZZ");
       });
-      pm.test("Currency payment capabilities are preserved", () => {
+      pm.test("Currency options advertise alternative payment and supported online methods", () => {
         const methods = code => options.currencies.find(currency => currency.code === code).payment_methods;
-        pm.expect(methods("THB")).to.eql(["stripe", "paypal", "promptpay"]);
-        pm.expect(methods("USD")).to.eql(["stripe", "paypal"]);
-        pm.expect(methods("KWD")).to.eql(["stripe"]);
+        pm.expect(methods("THB")).to.eql(["stripe", "paypal", "promptpay", "alternative_payment"]);
+        pm.expect(methods("USD")).to.eql(["stripe", "paypal", "alternative_payment"]);
+        pm.expect(methods("KWD")).to.eql(["stripe", "alternative_payment"]);
       });
     language: text/javascript

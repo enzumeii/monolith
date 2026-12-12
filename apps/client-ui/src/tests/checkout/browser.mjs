@@ -55,7 +55,7 @@ function begin(input, localStorage = storage(), navigator = {locks:locks()}, ses
     const boot = new Promise(resolve => { resolveBoot = resolve; });
     const command = new Promise(resolve => { resolveCommand = resolve; });
     const messages = [];
-    const context = {localStorage, sessionStorage, navigator, window:browserWindow(localStorage), Event, crypto:webcrypto, Uint8Array, dioxus:{
+    const context = {localStorage, sessionStorage, navigator, window:browserWindow(localStorage), Event, crypto:webcrypto, TextEncoder, Uint8Array, dioxus:{
         send(message) { messages.push(message); if (messages.length === 1) resolveBoot(message); },
         recv() { return command; },
     }};
@@ -497,4 +497,35 @@ test('a cancellation published after reservation prevents the actual provider ha
     assert.equal(run.events.filter(event => event[0] === 'navigate').length, 0);
     assert.equal(run.popup.closed, true);
     assert.equal(run.messages[1].ok, false);
+});
+
+test('transfer reuses one identity and keeps the original note in the browser session', async () => {
+    const local = storage();
+    const session = storage();
+    const navigator = {locks:locks()};
+    const transfer = {action:'transfer', identity:'cart with two items', convention_id:'event', cart_id:'cart', note:'Pickup day 1'};
+    const first = begin(transfer, local, navigator, session);
+    const retry = begin({...transfer, note:'Edited note'}, local, navigator, session);
+    const prepared = (await first.boot).value;
+    assert.match(prepared.secret, /^[a-f0-9]{64}$/);
+    assert.equal(prepared.note, 'Pickup day 1');
+    assert.deepEqual({...(await retry.boot).value}, {...prepared});
+    assert.ok(!JSON.stringify([...local.map]).includes('Pickup day 1'));
+    assert.ok(JSON.stringify([...session.map]).includes('Pickup day 1'));
+
+    const otherTab = begin({...transfer, note:null}, local, navigator);
+    assert.match((await otherTab.boot).error, /original order note/);
+    assert.deepEqual({...(await begin(transfer, local, navigator).boot).value}, {...prepared});
+
+    const complete = begin({action:'transfer_complete', identity:transfer.identity, operation_id:prepared.operation_id, draft_number:'#D1234'}, local, navigator, session);
+    assert.equal((await complete.boot).ok, true);
+    const restored = (await begin(transfer, local, navigator).boot).value;
+    assert.equal(restored.operation_id, prepared.operation_id);
+    assert.equal(restored.draft_number, '#D1234');
+    assert.equal(restored.note, undefined);
+    assert.equal(session.map.size, 0);
+
+    const edited = (await begin({...transfer, identity:'cart with three items'}, local, navigator).boot).value;
+    assert.notEqual(edited.operation_id, prepared.operation_id);
+    assert.equal(edited.draft_number, undefined);
 });

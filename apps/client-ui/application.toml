@@ -4,8 +4,8 @@ base_url = "/api/v1"
 [contact]
 email = "order@enzumeii.com"
 facebook_url = "https://www.facebook.com/enzumeii"
-instagram_url = "http://instagram.com/enzumeii"
-x_url = "https://twitter.com/enzumeii"
+instagram_url = "https://www.instagram.com/zuzuroll.co"
+x_url = "https://x.com/zuzuroll"
 tiktok_url = "https://www.tiktok.com/@enzumei"
 
 [visitor]

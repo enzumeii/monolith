@@ -191,6 +191,15 @@ Run only selected external requests with intended Sandbox credentials; creating/
 | Verification | Existing API/client `just check` / `just test`, client `just build`, hosting route tests and `/Users/wphongphanpa/.local/bin/postman workspace lint`. Actual results belong in [verification](verification.md). Local fixtures do not prove live hosted payment, actual wallet eligibility, genuine webhook delivery or merchant email delivery |
 
 
+### Alternative payment
+
+| Step | Contract |
+| --- | --- |
+| Enable | Select `alternative payment` under the convention’s payment methods in the backoffice. An enabled preorder cart then offers QR payment or transfer. |
+| Create | POST `/v1/order/checkout/transfer` with the guest bearer, random operation ID, convention ID, current currency, selected items and optional note. The API checks current convention prices and stock. Shopify receives the order lines and returns a draft number, with inventory unreserved. |
+| Recover | Repeat the same body and guest credential to retrieve the same draft. If Shopify’s initial result is uncertain, the API looks up the existing draft by its operation tag and checks its lines. |
+| Customer handoff | The cart displays the draft number and a message to copy to the configured Instagram account. Staff confirms stock and transfer instructions with the customer. |
+
 ### Structured Shopify correlation
 
 | Custom attribute | Metadata2 value |

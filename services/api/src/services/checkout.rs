@@ -3,6 +3,7 @@ pub(crate) mod notification;
 mod provider;
 mod purchase;
 mod recovery;
+pub(crate) mod transfer;
 pub(crate) mod webhooks;
 
 pub(crate) use recovery::RecoveryOutcome;
@@ -460,14 +461,22 @@ async fn completed_order(
 }
 
 fn authorize(checkout: &Checkout, supplied: &[u8]) -> Result<(), AppError> {
-    if supplied.len() != 32
-        || checkout.guest_secret_hash.len() != 32
-        || Utc::now() >= checkout.owner_expires_at
-    {
+    authorize_guest(
+        &checkout.guest_secret_hash,
+        supplied,
+        checkout.owner_expires_at,
+    )
+}
+
+fn authorize_guest(
+    expected: &[u8],
+    supplied: &[u8],
+    expires_at: chrono::DateTime<Utc>,
+) -> Result<(), AppError> {
+    if supplied.len() != 32 || expected.len() != 32 || Utc::now() >= expires_at {
         return Err(unauthorized());
     }
-    let mismatch = checkout
-        .guest_secret_hash
+    let mismatch = expected
         .iter()
         .zip(supplied)
         .fold(0u8, |v, (a, b)| v | (a ^ b));

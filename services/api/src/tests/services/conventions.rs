@@ -297,19 +297,24 @@ fn options_follow_intrinsic_currency_and_provider_policy_without_runtime_configu
         vec![
             ConventionPaymentMethod::Stripe,
             ConventionPaymentMethod::Paypal,
-            ConventionPaymentMethod::Promptpay
+            ConventionPaymentMethod::Promptpay,
+            ConventionPaymentMethod::AlternativePayment,
         ]
     );
     assert_eq!(
         find("USD").payment_methods,
         vec![
             ConventionPaymentMethod::Stripe,
-            ConventionPaymentMethod::Paypal
+            ConventionPaymentMethod::Paypal,
+            ConventionPaymentMethod::AlternativePayment,
         ]
     );
     assert_eq!(
         find("KWD").payment_methods,
-        vec![ConventionPaymentMethod::Stripe]
+        vec![
+            ConventionPaymentMethod::Stripe,
+            ConventionPaymentMethod::AlternativePayment,
+        ]
     );
     assert!(
         !result
@@ -319,6 +324,11 @@ fn options_follow_intrinsic_currency_and_provider_policy_without_runtime_configu
     );
     for currency in result.currencies {
         assert!(money::methods(&currency.code, &currency.payment_methods).is_ok());
+        assert!(
+            currency
+                .payment_methods
+                .contains(&ConventionPaymentMethod::AlternativePayment)
+        );
     }
 }
 

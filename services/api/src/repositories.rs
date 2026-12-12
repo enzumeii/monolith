@@ -5,6 +5,7 @@ pub(crate) mod cron_configurations;
 pub(crate) mod cron_jobs;
 pub(crate) mod report_result_files;
 pub(crate) mod report_results;
+pub(crate) mod transfer_checkouts;
 
 use crate::config::Settings;
 use sqlx::postgres::{PgPool, PgPoolOptions};

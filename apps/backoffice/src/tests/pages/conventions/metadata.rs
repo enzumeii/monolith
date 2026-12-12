@@ -36,6 +36,40 @@ fn metadata_fields_hide_slug_and_date_inputs_are_calendar_dates() {
     assert!(!html.contains("datetime-local"));
 }
 #[test]
+fn metadata_fields_display_saved_alternative_payment() {
+    fn app() -> Element {
+        let method = ConventionPaymentMethod::AlternativePayment;
+        let draft = use_signal(move || Metadata {
+            country: "US".into(),
+            currency: "USD".into(),
+            methods: vec![method],
+            ..Default::default()
+        });
+        let options = ConventionOptionsResponse {
+            countries: vec!["US".into()],
+            currencies: vec![domain::dto::ConventionCurrencyOption {
+                code: "USD".into(),
+                payment_methods: vec![method],
+            }],
+        };
+        rsx! { MetadataFields { draft, options, editing: true } }
+    }
+
+    let mut dom = VirtualDom::new(app);
+    dom.rebuild_in_place();
+    let html = dioxus_ssr::render(&dom);
+    let payment_methods = html
+        .split_once("Payment methods")
+        .expect("rendered payment methods fieldset")
+        .1
+        .split_once("</fieldset>")
+        .expect("end of payment methods fieldset")
+        .0;
+    assert!(payment_methods.contains(">alternative payment</label>"));
+    assert!(payment_methods.contains("checked=true"));
+}
+
+#[test]
 fn unsupported_saved_capabilities_are_preserved_and_explained() {
     fn app() -> Element {
         let value = Metadata {
