@@ -3392,6 +3392,12 @@ async fn transfer_creates_one_open_draft_for_the_cart() {
     let body = body_json(response).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(body, json!({"draft_number": "#D1"}));
+    let table: Option<String> =
+        sqlx::query_scalar("SELECT to_regclass('transfer_checkouts')::TEXT")
+            .fetch_one(&fixture.pool())
+            .await
+            .unwrap();
+    assert_eq!(table, None);
 
     let repeated = client
         .send(request(TRANSFER, Some(SECRET), &input))
@@ -3427,10 +3433,6 @@ async fn transfer_creates_one_open_draft_for_the_cart() {
     );
     assert!(draft.get("reserveInventoryUntil").is_none());
     assert_eq!(draft["email"], input["email"]);
-    assert_eq!(
-        clear_transfer(&fixture, &input).await,
-        Some(Some("#D1".into()))
-    );
 }
 
 async fn transfer_purchase(fixture: &TestFixture) -> Value {
@@ -3461,12 +3463,12 @@ async fn transfer_recovers_the_same_draft_after_a_lost_response() {
             .unwrap()
             .contains("Try the same cart")
     );
+    set_transfer_enabled(&fixture, &input, false).await;
     let denied = client
         .send(request(TRANSFER, Some(OTHER_SECRET), &input))
         .await
         .unwrap();
-    assert_eq!(denied.status(), 401);
-    assert_eq!(denied.headers()["www-authenticate"], "Bearer");
+    assert_eq!(denied.status(), 409);
     let mut changed = input.clone();
     changed["items"][0]["quantity"] = json!(1);
     let conflict = client
@@ -3474,7 +3476,6 @@ async fn transfer_recovers_the_same_draft_after_a_lost_response() {
         .await
         .unwrap();
     assert_eq!(conflict.status(), 409);
-    set_transfer_enabled(&fixture, &input, false).await;
 
     let response = client
         .send(request(TRANSFER, Some(SECRET), &input))
@@ -3483,12 +3484,8 @@ async fn transfer_recovers_the_same_draft_after_a_lost_response() {
     assert_eq!(response.status(), 200);
     assert_eq!(body_json(response).await, json!({"draft_number": "#D1"}));
     assert_eq!(upstream.count("CreateDraftOrder"), 1);
-    assert_eq!(upstream.count("DraftOrders"), 1);
+    assert_eq!(upstream.count("DraftOrders"), 4);
     assert_eq!(upstream.payment_creates(), 0);
-    assert_eq!(
-        clear_transfer(&fixture, &input).await,
-        Some(Some("#D1".into()))
-    );
 }
 
 #[tokio::test]
@@ -3533,7 +3530,6 @@ async fn transfer_rejects_stale_price_stock_and_disabled_method_before_creating(
         "Alternative payment is unavailable for this convention"
     );
     assert_eq!(upstream.count("CreateDraftOrder"), 0);
-    assert_eq!(clear_transfer(&fixture, &input).await, None);
 }
 
 #[tokio::test]
@@ -3631,7 +3627,6 @@ async fn transfer_definitive_shopify_rejection_can_be_retried() {
         body_json(response).await["error"],
         "Upstream request failed"
     );
-    assert_eq!(clear_transfer(&fixture, &input).await, None);
     upstream.clear_fault();
     let repeated = client
         .send(request(TRANSFER, Some(SECRET), &input))
@@ -3639,10 +3634,6 @@ async fn transfer_definitive_shopify_rejection_can_be_retried() {
         .unwrap();
     assert_eq!(repeated.status(), 200);
     assert_eq!(upstream.count("CreateDraftOrder"), 2);
-    assert_eq!(
-        clear_transfer(&fixture, &input).await,
-        Some(Some("#D1".into()))
-    );
 }
 
 async fn set_transfer_enabled(fixture: &TestFixture, input: &Value, enabled: bool) {
@@ -3663,51 +3654,29 @@ async fn set_transfer_enabled(fixture: &TestFixture, input: &Value, enabled: boo
     .unwrap();
 }
 
-async fn clear_transfer(fixture: &TestFixture, input: &Value) -> Option<Option<String>> {
-    sqlx::query_scalar(
-        "DELETE FROM transfer_checkouts
-         WHERE id = $1
-         RETURNING draft_number",
-    )
-    .bind(Uuid::parse_str(input["operation_id"].as_str().unwrap()).unwrap())
-    .fetch_optional(&fixture.pool())
-    .await
-    .unwrap()
-}
-
 #[tokio::test]
-async fn transfer_concurrent_replay_does_not_create_a_second_draft() {
+async fn transfer_creates_a_replacement_when_shopify_lookup_fails() {
     let fixture = fixture().await;
     let upstream = Providers::start().await;
-    let gate = upstream.gate("CreateDraftOrder");
     let client = configured(&upstream).await;
     let input = transfer_purchase(&fixture).await;
-    let first = tokio::spawn({
-        let client = client.clone();
-        let input = input.clone();
-        async move {
-            client
-                .send(request(TRANSFER, Some(SECRET), &input))
-                .await
-                .unwrap()
-        }
-    });
-    gate.entered().await;
+    upstream.fault("CreateDraftOrder", "lost");
+    let first = client
+        .send(request(TRANSFER, Some(SECRET), &input))
+        .await
+        .unwrap();
+    assert_eq!(first.status(), 503);
 
+    upstream.fault("DraftOrders", "graphql");
     let repeated = client
         .send(request(TRANSFER, Some(SECRET), &input))
         .await
         .unwrap();
-    assert_eq!(repeated.status(), 503);
-    gate.release();
-    let response = first.await.unwrap();
-    assert_eq!(response.status(), 200);
-    assert_eq!(body_json(response).await, json!({"draft_number": "#D1"}));
-    assert_eq!(upstream.count("CreateDraftOrder"), 1);
-    assert_eq!(
-        clear_transfer(&fixture, &input).await,
-        Some(Some("#D1".into()))
-    );
+    assert_eq!(repeated.status(), 200);
+    assert_eq!(body_json(repeated).await, json!({"draft_number": "#D1"}));
+    assert_eq!(upstream.count("DraftOrders"), 2);
+    assert_eq!(upstream.count("CreateDraftOrder"), 2);
+    assert_eq!(upstream.payment_creates(), 0);
 }
 
 #[tokio::test]
@@ -3727,8 +3696,4 @@ async fn transfer_accepts_backorders_for_variants_with_continue_policy() {
     assert_eq!(status, 200, "{body}");
     assert_eq!(body, json!({"draft_number": "#D1"}));
     assert_eq!(upstream.count("CreateDraftOrder"), 1);
-    assert_eq!(
-        clear_transfer(&fixture, &input).await,
-        Some(Some("#D1".into()))
-    );
 }

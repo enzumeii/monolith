@@ -1,24 +1,19 @@
-use super::{authorize_guest, conflict, purchase};
+use super::{conflict, purchase};
 use crate::{
     client::{ClientError, ClientErrorKind, shopify::ShopifyClient},
     config::CheckoutSettings,
     error::{AppError, upstream},
     models::shopify::{CreateDraftOrderInput, DraftOrderLineItemInput, PageRequest, ShopifyId},
-    repositories::{
-        conventions,
-        transfer_checkouts::{self, TransferCheckout},
-    },
+    repositories::conventions,
     validations,
 };
 use axum::http::StatusCode;
-use chrono::{Duration, Utc};
 use domain::dto::{
     ConventionPaymentMethod,
     checkout::{CreateTransferRequest, TransferResponse},
 };
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
-use uuid::Uuid;
 
 pub(crate) async fn create(
     pool: &PgPool,
@@ -27,49 +22,17 @@ pub(crate) async fn create(
     request: &CreateTransferRequest,
     guest_hash: &[u8],
 ) -> Result<TransferResponse, AppError> {
-    let id = validations::checkout::id(&request.operation_id)?;
-    let fingerprint = Sha256::digest(
-        serde_json::to_vec(request).map_err(|error| AppError::from(anyhow::Error::new(error)))?,
-    )
-    .to_vec();
-    let tag = format!("qr-{}", id.simple());
-    if let Some(checkout) = transfer_checkouts::find(pool, id).await? {
-        return recover(pool, shopify, id, checkout, &tag, guest_hash, &fingerprint).await;
+    let request_bytes =
+        serde_json::to_vec(request).map_err(|error| AppError::from(anyhow::Error::new(error)))?;
+    let mut digest = Sha256::new();
+    digest.update(guest_hash);
+    digest.update(request_bytes);
+    let tag = format!("qr-{}", hex::encode(&digest.finalize()[..16]));
+    if let Some(draft) = find_draft(shopify, &tag).await {
+        return Ok(draft);
     }
 
     let input = prepare(pool, settings, shopify, request, &tag).await?;
-    let checkout = TransferCheckout {
-        guest_secret_hash: guest_hash.to_vec(),
-        owner_expires_at: Utc::now()
-            + Duration::seconds(
-                i64::try_from(settings.guest_recovery_secs)
-                    .map_err(|_| conflict("Invalid checkout recovery duration"))?,
-            ),
-        request_fingerprint: fingerprint,
-        line_fingerprint: line_fingerprint(
-            input
-                .line_items
-                .iter()
-                .map(|line| (line.variant_id.as_ref(), i64::from(line.quantity))),
-        ),
-        draft_number: None,
-    };
-    if !transfer_checkouts::claim(pool, id, &checkout).await? {
-        let existing = transfer_checkouts::find(pool, id)
-            .await?
-            .ok_or_else(pending)?;
-        return recover(
-            pool,
-            shopify,
-            id,
-            existing,
-            &tag,
-            guest_hash,
-            &checkout.request_fingerprint,
-        )
-        .await;
-    }
-
     let payload = shopify
         .create_draft_order(&input)
         .await
@@ -79,7 +42,6 @@ pub(crate) async fn create(
             errors: payload.user_errors,
         });
         if payload.draft_order.is_none() {
-            transfer_checkouts::remove_rejected(pool, id).await?;
             return Err(upstream(error));
         }
         return Err(pending().with_source(error));
@@ -88,7 +50,7 @@ pub(crate) async fn create(
     if draft.id.number("DraftOrder").is_err() || !draft.tags.contains(&tag) {
         return Err(pending());
     }
-    finish(pool, id, draft.name).await
+    draft_response(draft.name).ok_or_else(pending)
 }
 
 async fn prepare(
@@ -147,29 +109,7 @@ async fn prepare(
     })
 }
 
-async fn recover(
-    pool: &PgPool,
-    shopify: &ShopifyClient,
-    id: Uuid,
-    checkout: TransferCheckout,
-    tag: &str,
-    guest_hash: &[u8],
-    fingerprint: &[u8],
-) -> Result<TransferResponse, AppError> {
-    authorize_guest(
-        &checkout.guest_secret_hash,
-        guest_hash,
-        checkout.owner_expires_at,
-    )?;
-    if checkout.request_fingerprint != fingerprint {
-        return Err(conflict(
-            "Checkout operation was used with different purchase details",
-        ));
-    }
-    if let Some(draft_number) = checkout.draft_number {
-        return Ok(TransferResponse { draft_number });
-    }
-
+async fn find_draft(shopify: &ShopifyClient, tag: &str) -> Option<TransferResponse> {
     let page = shopify
         .draft_orders(
             PageRequest {
@@ -180,64 +120,23 @@ async fn recover(
             None,
         )
         .await
-        .map_err(|error| pending().with_source(error))?;
-    let mut matches = page
-        .nodes
+        .inspect_err(|_| tracing::warn!("Checking Shopify for an existing transfer draft failed"))
+        .ok()?;
+    page.nodes
         .into_iter()
-        .filter(|draft| draft.tags.iter().any(|value| value == tag));
-    let draft = matches.next().ok_or_else(pending)?;
-    if matches.next().is_some() || page.page_info.has_next_page {
-        return Err(pending());
-    }
-    let lines = draft.line_items.ok_or_else(pending)?;
-    if lines.page_info.has_next_page {
-        return Err(pending());
-    }
-    let variants = lines
-        .nodes
-        .iter()
-        .map(|line| {
-            line.variant
-                .as_ref()
-                .map(|variant| (variant.id.as_ref(), line.quantity))
-        })
-        .collect::<Option<Vec<_>>>()
-        .ok_or_else(pending)?;
-    if line_fingerprint(variants) != checkout.line_fingerprint {
-        return Err(pending());
-    }
-    finish(pool, id, draft.name.ok_or_else(pending)?).await
+        .filter(|draft| draft.tags.iter().any(|value| value == tag))
+        .filter_map(|draft| draft.name)
+        .find_map(draft_response)
 }
 
-async fn finish(
-    pool: &PgPool,
-    id: Uuid,
-    draft_number: String,
-) -> Result<TransferResponse, AppError> {
-    if !draft_number.starts_with("#D")
-        || draft_number.len() <= 2
-        || !transfer_checkouts::save(pool, id, &draft_number).await?
-    {
-        return Err(pending());
-    }
-    Ok(TransferResponse { draft_number })
-}
-
-fn line_fingerprint<'a>(lines: impl IntoIterator<Item = (&'a str, i64)>) -> Vec<u8> {
-    let mut lines: Vec<_> = lines.into_iter().collect();
-    lines.sort_unstable();
-    let mut hash = Sha256::new();
-    for (id, quantity) in lines {
-        hash.update(id.as_bytes());
-        hash.update([0]);
-        hash.update(quantity.to_be_bytes());
-    }
-    hash.finalize().to_vec()
+fn draft_response(draft_number: String) -> Option<TransferResponse> {
+    (draft_number.starts_with("#D") && draft_number.len() > 2)
+        .then_some(TransferResponse { draft_number })
 }
 
 fn pending() -> AppError {
     AppError::new(
         StatusCode::SERVICE_UNAVAILABLE,
-        "Your draft order could not be confirmed yet. Try the same cart again to check its status.",
+        "Your draft order could not be confirmed yet. Try the same cart again.",
     )
 }
