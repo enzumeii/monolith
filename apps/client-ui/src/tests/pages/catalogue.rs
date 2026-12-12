@@ -1,9 +1,54 @@
 #![cfg(not(target_arch = "wasm32"))]
 
+use std::rc::Rc;
+
+use dioxus::{html::PlatformEventData, prelude::Event};
+
 use crate::{
     api::tests::catalogue,
-    pages::tests::{Screen, TestDocument, empty_cart, input, mounted},
+    pages::tests::{Screen, TestDocument, empty_cart, events, input, mounted},
 };
+
+#[tokio::test]
+async fn catalogue_starts_description_previews_on_mount_and_disposes_them_on_drop() {
+    let document = TestDocument::new(vec![]);
+    let (dom, _) = mounted(
+        Screen::Catalogue(catalogue()),
+        empty_cart(),
+        document.clone(),
+    );
+    let preview_script = include_str!("../../pages/catalogue-descriptions.js");
+    assert!(
+        !document
+            .scripts
+            .borrow()
+            .iter()
+            .any(|script| script == preview_script)
+    );
+
+    let grid = events::element_id(&dom, "catalogue-products");
+    let event = Event::new(
+        Rc::new(PlatformEventData::new(Box::new(()))) as Rc<dyn std::any::Any>,
+        false,
+    );
+    dom.runtime().handle_event("mounted", event, grid);
+
+    assert_eq!(
+        document
+            .scripts
+            .borrow()
+            .iter()
+            .filter(|script| script.as_str() == preview_script)
+            .count(),
+        1
+    );
+    assert!(document.sent.borrow().is_empty());
+    drop(dom);
+    assert_eq!(
+        document.sent.borrow().as_slice(),
+        &[serde_json::Value::Null]
+    );
+}
 
 #[tokio::test]
 async fn catalogue_groups_variant_choices_behind_one_product_link_and_searches_nested_skus() {

@@ -67,6 +67,7 @@ macro_rules! form_event_converter {
         }
     };
     (@data MouseData, $event:ident) => { dioxus::html::MouseData::new(TestClick) };
+    (@data MountedData, $event:ident) => { dioxus::html::MountedData::new(()) };
     (@data FormData, $event:ident) => { dioxus::html::FormData::new(TestFormValue {
         value: $event.downcast::<String>().cloned().unwrap_or_default(),
         files: $event.downcast::<Vec<dioxus::html::FileData>>().cloned().unwrap_or_default(),
