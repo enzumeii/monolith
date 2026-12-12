@@ -15,6 +15,12 @@ pub fn CataloguePage(slug: String) -> Element {
 #[component]
 pub fn Catalogue(catalogue: PublicCatalogueResponse) -> Element {
     let mut filters = use_signal(Filters::default);
+    let mut description_previews = use_signal(|| None::<document::Eval>);
+    use_drop(move || {
+        if let Some(previews) = *description_previews.peek() {
+            let _ = previews.send(());
+        }
+    });
     let matching = filters.read().matching(&catalogue.products);
     let total = matching.len();
     let current = filters.read().visible_page(total);
@@ -34,7 +40,10 @@ pub fn Catalogue(catalogue: PublicCatalogueResponse) -> Element {
         }
         p { class: "meta", role: "status", "{total} products · Page {current} of {pages}" }
         if total == 0 { p { "No products match these filters." } }
-        div { class: "portal-products",
+        div { id: "catalogue-products", class: "portal-products",
+            onmounted: move |_| {
+                description_previews.set(Some(document::eval(include_str!("catalogue-descriptions.js"))));
+            },
             for product in matching.into_iter().skip((current - 1) * per_page).take(per_page) {
                 ProductCard { key: "{product.id}", product: product.clone(), slug: catalogue.convention.slug.clone() }
             }
@@ -68,7 +77,7 @@ fn ProductCard(product: PublicProduct, slug: String) -> Element {
         if let Some(image) = product.featured_image.as_ref().filter(|image| safe_image(&image.url)) { img { class: "portal-product-image", src: "{image.url}", alt: "{product.title}", loading: "lazy" } }
         h3 { "{product.title}" }
         if !product.product_type.is_empty() { p { class: "meta", "{product.product_type}" } }
-        p { class: "portal-description", "{product.description}" }
+        p { class: "portal-description", "data-description-preview": "{product.description}", "{product.description}" }
         p { class: "meta", "{count} {variant_label}" }
         if let Some(route) = route {
             Link { class: "button-link primary", to: route, aria_label: "View variants for {product.title}", "View variants" }
