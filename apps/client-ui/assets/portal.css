@@ -98,10 +98,9 @@
 .checkout-payment-methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
 .checkout-payment-methods > button:only-child,
 .checkout-payment-methods > button:nth-child(3):last-child { grid-column: 1 / -1; }
-.checkout-payment-button { display: grid; grid-template-rows: 2rem 1fr; align-items: center; justify-items: center; gap: .6rem; padding: .9rem .75rem; min-width: 0; min-height: 6rem; white-space: normal; text-align: center; line-height: 1.4; overflow-wrap: anywhere; }
+.checkout-payment-button { display: grid; grid-template-rows: 2rem 1fr; align-items: center; justify-items: center; gap: .6rem; padding: .9rem .75rem; min-width: 0; min-height: 6rem; white-space: normal; text-align: center; line-height: 1.4; overflow-wrap: anywhere; color: #171717; background: #fff; border: 1px solid #c4c4c4; }
 .checkout-payment-marks { display: flex; align-items: center; justify-content: center; height: 2rem; }
-.checkout-paypal { color: #003087; background: #ffc439; border-color: #ffc439; }
-.checkout-card, .checkout-transfer { color: #171717; background: #fff; border: 1px solid #c4c4c4; }
+.checkout-payment-button:hover:not(:disabled):not([aria-disabled="true"]) { background: #f4f4f4; border-color: #a3a3a3; }
 .checkout-payment-button:disabled, .checkout-payment-button[aria-disabled="true"] { background: #d9d9d9; border-color: #d9d9d9; color: #646464; cursor: not-allowed; opacity: .7; }
 .checkout-wallet-marks { display: flex; flex-wrap: nowrap; align-items: center; gap: .4rem; flex-shrink: 0; }
 .checkout-paypal-mark { flex-shrink: 0; }
