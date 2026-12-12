@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn draft_dialog_shows_the_reference_and_two_accessible_actions() {
     fn app() -> Element {
-        rsx! { TransferDialog { number: "#D1234".to_string(), dismiss: |()| {} } }
+        rsx! { TransferDialog { number: "#D1234".to_string(), total: "MYR 500.00".to_string(), dismiss: |()| {} } }
     }
     let settings: Settings =
         toml::from_str(include_str!("../../../application.toml")).expect("portal settings");
@@ -11,6 +11,7 @@ fn draft_dialog_shows_the_reference_and_two_accessible_actions() {
     dom.rebuild_in_place();
     let html = dioxus_ssr::render(&dom);
     assert!(html.contains("Draft order #D1234"));
+    assert!(html.contains("Order total MYR 500.00"));
     assert!(
         html.contains("Copy the message, open Instagram, and paste it into a DM to @zuzuroll.co.")
     );
@@ -44,12 +45,13 @@ async fn a_transfer_only_convention_requires_an_email_and_submits_the_current_ca
 
     let mut catalogue = catalogue();
     catalogue.convention.id = "c94f1e30-1954-4e39-9e1c-9c66c162ce22".into();
+    catalogue.convention.currency_code = "MYR".into();
     catalogue.payment_methods = vec![ConventionPaymentMethod::AlternativePayment];
     let mut cart = Cart::new(catalogue.convention.id.clone(), CHECKOUT.into());
     let variant = crate::tests::variant();
     cart.add(&variant, 2).expect("cart item");
     let quote = ConventionQuote {
-        currency_code: "USD".into(),
+        currency_code: "MYR".into(),
         items: vec![ConventionQuoteLine {
             variant_id: variant.id,
             quantity: 2,
@@ -113,7 +115,7 @@ async fn a_transfer_only_convention_requires_an_email_and_submits_the_current_ca
             )
             .await;
             assert!(document.scripts.borrow().iter().any(|script| script.contains(
-                r#"navigator.clipboard.writeText("Hi, we ordered through the convention site with this order number #D1234 what should I do next?")"#
+                r#"navigator.clipboard.writeText("Hi, we ordered through the convention site with this order number #D1234 what should I do next? My order total is MYR 24.60.")"#
             )));
         },
     )

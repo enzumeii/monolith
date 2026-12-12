@@ -16,7 +16,7 @@ pub(super) fn TransferControls(
     submitting: Signal<bool>,
     children: Element,
 ) -> Element {
-    let mut draft_number = use_signal(|| None::<String>);
+    let mut draft = use_signal(|| None::<(String, String)>);
     let mut error = use_signal(|| None::<String>);
     rsx! {
         div { class: "checkout-payment-methods",
@@ -45,12 +45,13 @@ pub(super) fn TransferControls(
                         submitting.set(true);
                         busy.set(true);
                         let snapshot = snapshot.clone();
+                        let total = format!("{} {}", quote.currency_code, quote.total);
                         spawn(async move {
                             let result = browser::transfer_draft(&snapshot, request).await;
                             submitting.set(false);
                             busy.set(false);
                             match result {
-                                Ok(number) => draft_number.set(Some(number)),
+                                Ok(number) => draft.set(Some((number, total))),
                                 Err(message) => error.set(Some(message)),
                             }
                         });
@@ -81,19 +82,19 @@ pub(super) fn TransferControls(
             LoadingMessage { message: "Creating your Shopify draft order…" }
         }
         ErrorMessage { message: error.read().clone() }
-        if let Some(number) = draft_number.read().clone() {
-            TransferDialog { number, dismiss: move |()| draft_number.set(None) }
+        if let Some((number, total)) = draft.read().clone() {
+            TransferDialog { number, total, dismiss: move |()| draft.set(None) }
         }
     }
 }
 
 #[component]
-fn TransferDialog(number: String, dismiss: Callback<()>) -> Element {
+fn TransferDialog(number: String, total: String, dismiss: Callback<()>) -> Element {
     let instagram_url = use_context::<Settings>().contact.instagram_url;
     let (id, mounted) = ui::use_native_dialog(true, true);
     let title_id = format!("{id}-title");
     let clipboard = format!(
-        "Hi, we ordered through the convention site with this order number {number} what should I do next?"
+        "Hi, we ordered through the convention site with this order number {number} what should I do next? My order total is {total}."
     );
     let mut copy_failed = use_signal(|| false);
     rsx! {
@@ -108,6 +109,7 @@ fn TransferDialog(number: String, dismiss: Callback<()>) -> Element {
             },
             h2 { id: title_id, "Pay by QR code or bank transfer" }
             p { class: "checkout-transfer-number", "Draft order {number}" }
+            p { "Order total {total}" }
             p { "Copy the message, open Instagram, and paste it into a DM to @zuzuroll.co." }
             div { class: "checkout-transfer-actions",
                 button {

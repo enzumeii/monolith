@@ -3360,7 +3360,11 @@ async fn transfer_creates_one_open_draft_for_the_cart() {
     let upstream = Providers::start().await;
     upstream.extra_catalogue_variant();
     let client = configured(&upstream).await;
-    let mut input = transfer_purchase(&fixture).await;
+    let slug = format!("{}-transfer-myr", fixture.prefix());
+    let mut input = purchase_in_currency(&fixture, "stripe", &slug, "MYR", "205.00", 20500).await;
+    set_transfer_enabled(&fixture, &input, true).await;
+    input.as_object_mut().unwrap().remove("provider");
+    input["note"] = json!("Pickup at booth");
     let convention = Uuid::parse_str(input["convention_id"].as_str().unwrap()).unwrap();
     sqlx::query(
         "INSERT INTO convention_variants (
@@ -3414,11 +3418,13 @@ async fn transfer_creates_one_open_draft_for_the_cart() {
         "gid://shopify/ProductVariant/5"
     );
     assert_eq!(draft["lineItems"][1]["quantity"], 3);
+    assert!(draft["lineItems"][0].get("priceOverride").is_none());
+    assert!(draft["lineItems"][1].get("priceOverride").is_none());
+    assert!(draft.get("presentmentCurrencyCode").is_none());
     assert_eq!(
-        draft["lineItems"][1]["priceOverride"],
-        json!({"amount":"30.00","currencyCode":"SGD"})
+        draft["note"],
+        "Amount to pay by QR/bank transfer: MYR 500.00\n\nCustomer note:\nPickup at booth"
     );
-    assert_eq!(draft["note"], input["note"]);
     assert!(draft.get("reserveInventoryUntil").is_none());
     assert_eq!(draft["email"], input["email"]);
     assert_eq!(

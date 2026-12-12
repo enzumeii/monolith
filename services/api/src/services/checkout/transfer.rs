@@ -3,9 +3,7 @@ use crate::{
     client::{ClientError, ClientErrorKind, shopify::ShopifyClient},
     config::CheckoutSettings,
     error::{AppError, upstream},
-    models::shopify::{
-        CreateDraftOrderInput, DraftOrderLineItemInput, Money, PageRequest, ShopifyId,
-    },
+    models::shopify::{CreateDraftOrderInput, DraftOrderLineItemInput, PageRequest, ShopifyId},
     repositories::{
         conventions,
         transfer_checkouts::{self, TransferCheckout},
@@ -114,7 +112,7 @@ async fn prepare(
         return Err(conflict("Convention currency changed; refresh the cart"));
     }
     let selected = conventions::variants(pool, convention_id).await?;
-    let (items, _) =
+    let (items, total) =
         purchase::prepare_items(&request.items, &selected, &convention.currency_code, method)?;
     purchase::validate_stock(settings, shopify, &items, true).await?;
 
@@ -125,13 +123,17 @@ async fn prepare(
                 variant_id: ShopifyId::new(&item.shopify_variant_id)
                     .map_err(|error| upstream(error))?,
                 quantity: i32::try_from(item.quantity).map_err(|_| conflict("Invalid quantity"))?,
-                price_override: Some(Money {
-                    amount: purchase::amount(item.unit_price_minor, &convention.currency_code)?,
-                    currency_code: convention.currency_code.clone(),
-                }),
+                price_override: None,
             })
         })
         .collect::<Result<Vec<_>, AppError>>()?;
+    let currency = &convention.currency_code;
+    let amount = purchase::amount(total, currency)?;
+    let mut note = format!("Amount to pay by QR/bank transfer: {currency} {amount}");
+    if let Some(customer_note) = &request.note {
+        note.push_str("\n\nCustomer note:\n");
+        note.push_str(customer_note);
+    }
     Ok(CreateDraftOrderInput {
         line_items,
         tags: vec![
@@ -139,9 +141,8 @@ async fn prepare(
             "alternative-payment".into(),
             tag.to_owned(),
         ],
-        note: request.note.clone(),
+        note: Some(note),
         email: Some(request.email.clone()),
-        presentment_currency_code: Some(convention.currency_code),
         ..Default::default()
     })
 }

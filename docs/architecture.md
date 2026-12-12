@@ -396,7 +396,7 @@ sequenceDiagram
 | Backoffice | Convention editor persists the opt-in via the existing payment-method settings. |
 | Cart | Customer starts an attempt for the current cart, then opens the Instagram dialog with the Shopify draft number. |
 | Order API | Checks convention eligibility, current prices and stock, then claims the attempt before submitting the Shopify draft mutation. |
-| PostgreSQL and Shopify | PostgreSQL stores ownership and request fingerprints plus the confirmed draft number. Shopify holds the draft and allows the API to recover an ambiguous result by its operation tag. |
+| PostgreSQL and Shopify | PostgreSQL stores ownership and request fingerprints plus the confirmed draft number. Shopify holds the draft at its catalog prices and records the convention total in the draft note. The API can recover an ambiguous result by its operation tag. |
 
 ## Guest checkout orchestration
 
