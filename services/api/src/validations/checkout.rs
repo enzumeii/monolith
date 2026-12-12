@@ -48,10 +48,7 @@ pub(crate) fn body_error(status: StatusCode) -> AppError {
 pub(crate) fn create(request: &CreateCheckoutRequest) -> Result<(), AppError> {
     id(&request.operation_id)?;
     id(&request.convention_id)?;
-    let email = super::common::email(&request.email, "email must be a valid email address")?;
-    if email != request.email {
-        return Err(invalid("email must not contain surrounding whitespace"));
-    }
+    validate_email(&request.email)?;
     purchase(
         &request.items,
         &request.expected_currency,
@@ -62,11 +59,20 @@ pub(crate) fn create(request: &CreateCheckoutRequest) -> Result<(), AppError> {
 pub(crate) fn transfer(request: &CreateTransferRequest) -> Result<(), AppError> {
     id(&request.operation_id)?;
     id(&request.convention_id)?;
+    validate_email(&request.email)?;
     purchase(
         &request.items,
         &request.expected_currency,
         request.note.as_deref(),
     )
+}
+
+fn validate_email(value: &str) -> Result<(), AppError> {
+    let email = super::common::email(value, "email must be a valid email address")?;
+    if email != value {
+        return Err(invalid("email must not contain surrounding whitespace"));
+    }
+    Ok(())
 }
 
 fn purchase(

@@ -368,17 +368,21 @@ fn saved_payload_preserves_original_note_and_accepts_legacy_payload_without_note
 }
 
 #[test]
-fn transfer_preserves_quoted_line_items_and_note_without_collecting_email() {
+fn transfer_requires_email_and_preserves_quoted_line_items_and_note() {
     let snapshot = cart("12.30");
     let quote = quoted("USD", "12.30", "24.60", "0.00");
-    let body = transfer_request(&snapshot, &quote, "Pickup day 1").expect("valid transfer");
+    let email = "buyer@example.test";
+    let body = transfer_request(&snapshot, &quote, email, "Pickup day 1").expect("valid transfer");
     assert_eq!(body.convention_id, snapshot.convention_id);
     assert_eq!(body.items[0].variant_id, snapshot.items[0].variant_id);
     assert_eq!(body.items[0].quantity, 2);
     assert_eq!(body.items[0].expected_unit_price, 1230);
     assert_eq!(body.note.as_deref(), Some("Pickup day 1"));
     let json = serde_json::to_value(body).expect("wire request");
-    assert!(json.get("email").is_none());
+    assert_eq!(json["email"], email);
     assert!(json.get("provider").is_none());
-    assert!(transfer_request(&cart("12.00"), &quote, "").is_err());
+    for invalid in ["", "buyer", "buyer@example", " buyer@example.test"] {
+        assert!(transfer_request(&snapshot, &quote, invalid, "").is_err());
+    }
+    assert!(transfer_request(&cart("12.00"), &quote, email, "").is_err());
 }

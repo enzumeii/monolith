@@ -140,6 +140,7 @@ async fn prepare(
             tag.to_owned(),
         ],
         note: request.note.clone(),
+        email: Some(request.email.clone()),
         presentment_currency_code: Some(convention.currency_code),
         ..Default::default()
     })

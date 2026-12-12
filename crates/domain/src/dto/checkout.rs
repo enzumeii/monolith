@@ -27,6 +27,7 @@ pub struct CreateCheckoutRequest {
 pub struct CreateTransferRequest {
     pub operation_id: String,
     pub convention_id: String,
+    pub email: String,
     pub items: Vec<CheckoutItemInput>,
     pub expected_currency: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]

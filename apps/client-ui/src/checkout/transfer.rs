@@ -8,50 +8,73 @@ use ui::{ErrorMessage, LoadingMessage};
 pub(super) fn TransferControls(
     snapshot: Cart,
     quote: Option<ConventionQuote>,
+    email: String,
     note: String,
     enabled: bool,
     allowed: bool,
     busy: Signal<bool>,
     submitting: Signal<bool>,
+    children: Element,
 ) -> Element {
     let mut draft_number = use_signal(|| None::<String>);
     let mut error = use_signal(|| None::<String>);
     rsx! {
-        if enabled {
-            button {
-                id: "checkout-transfer",
-                class: "checkout-transfer",
-                disabled: !allowed || quote.is_none() || snapshot.items.is_empty(),
-                aria_disabled: *busy.read(),
-                onclick: move |_| {
-                    if *busy.peek() || !allowed {
-                        return;
-                    }
-                    let Some(quote) = quote.as_ref() else {
-                        return;
-                    };
-                    let request = match model::transfer_request(&snapshot, quote, &note) {
-                        Ok(request) => request,
-                        Err(message) => {
-                            error.set(Some(message));
+        div { class: "checkout-payment-methods",
+            {children}
+            if enabled {
+                button {
+                    id: "checkout-transfer",
+                    class: "checkout-payment-button checkout-transfer",
+                    disabled: !allowed || quote.is_none() || snapshot.items.is_empty(),
+                    aria_disabled: *busy.read(),
+                    onclick: move |_| {
+                        if *busy.peek() || !allowed {
                             return;
                         }
-                    };
-                    error.set(None);
-                    submitting.set(true);
-                    busy.set(true);
-                    let snapshot = snapshot.clone();
-                    spawn(async move {
-                        let result = browser::transfer_draft(&snapshot, request).await;
-                        submitting.set(false);
-                        busy.set(false);
-                        match result {
-                            Ok(number) => draft_number.set(Some(number)),
-                            Err(message) => error.set(Some(message)),
+                        let Some(quote) = quote.as_ref() else {
+                            return;
+                        };
+                        let request = match model::transfer_request(&snapshot, quote, &email, &note) {
+                            Ok(request) => request,
+                            Err(message) => {
+                                error.set(Some(message));
+                                return;
+                            }
+                        };
+                        error.set(None);
+                        submitting.set(true);
+                        busy.set(true);
+                        let snapshot = snapshot.clone();
+                        spawn(async move {
+                            let result = browser::transfer_draft(&snapshot, request).await;
+                            submitting.set(false);
+                            busy.set(false);
+                            match result {
+                                Ok(number) => draft_number.set(Some(number)),
+                                Err(message) => error.set(Some(message)),
+                            }
+                        });
+                    },
+                    span { class: "checkout-payment-marks",
+                        svg {
+                            width: "26",
+                            height: "26",
+                            view_box: "0 0 24 24",
+                            fill: "none",
+                            stroke: "currentColor",
+                            stroke_width: "1.7",
+                            stroke_linecap: "round",
+                            stroke_linejoin: "round",
+                            "aria-hidden": "true",
+                            "focusable": "false",
+                            rect { x: "3", y: "3", width: "7", height: "7", rx: "1" }
+                            rect { x: "14", y: "3", width: "7", height: "7", rx: "1" }
+                            rect { x: "3", y: "14", width: "7", height: "7", rx: "1" }
+                            path { d: "M6.5 6.5h.01m11-.01h.01m-11 11h.01M14 14h3v3h4v4h-4m4-7h.01M14 18v3" }
                         }
-                    });
-                },
-                "For QR payment/transfer: click here"
+                    }
+                    span { "For QR payment/transfer: click here" }
+                }
             }
         }
         if *submitting.read() {

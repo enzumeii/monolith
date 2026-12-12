@@ -53,16 +53,16 @@ function currentCart(attempt) {
 try {
     if (input.action === 'transfer' || input.action === 'transfer_complete') {
         const key = `enzumeii.transfer.v1.${await digest(input.identity)}`;
-        const noteKey = `${key}.note`;
+        const detailsKey = `${key}.details`;
         await navigator.locks.request(key, async () => {
             const raw = localStorage.getItem(key);
             const attempt = raw ? JSON.parse(raw) : null;
             if (input.action === 'transfer_complete') {
                 if (attempt?.operation_id !== input.operation_id) throw new Error('Transfer identity changed');
                 const completed = {...attempt, draft_number: input.draft_number};
-                delete completed.note_hash;
+                delete completed.details_hash;
                 checkedWrite(key, JSON.stringify(completed));
-                sessionStorage.removeItem(noteKey);
+                sessionStorage.removeItem(detailsKey);
                 dioxus.send({ok: true, value: null});
                 return;
             }
@@ -70,24 +70,29 @@ try {
                 dioxus.send({ok: true, value: attempt});
                 return;
             }
-            const note = attempt ? sessionStorage.getItem(noteKey) ?? input.note : input.note;
-            const noteHash = note === null ? null : await digest(note);
-            if (attempt && attempt.note_hash !== noteHash) {
-                fail('Use the original tab or re-enter the original order note to retry this draft.');
+            if (attempt && !attempt.details_hash) {
+                fail('A draft request is pending for this cart. Contact the shop for help.');
+                return;
+            }
+            const supplied = JSON.stringify({email: input.email, note: input.note});
+            const details = attempt ? sessionStorage.getItem(detailsKey) ?? supplied : supplied;
+            const detailsHash = await digest(details);
+            if (attempt && attempt.details_hash !== detailsHash) {
+                fail('Use the original tab or re-enter the original email and order note to retry this draft.');
                 return;
             }
             if (!attempt) {
                 const current = localStorage.getItem(`enzumeii.cart.v1.${input.convention_id}`);
                 if (current && JSON.parse(current).checkout_id !== input.cart_id) throw new Error('Cart identity changed');
             }
-            if (note !== null) checkedWrite(noteKey, note, sessionStorage);
+            checkedWrite(detailsKey, details, sessionStorage);
             const prepared = attempt ?? {
                 operation_id: crypto.randomUUID(),
                 secret: hex(crypto.getRandomValues(new Uint8Array(32))),
-                note_hash: noteHash,
+                details_hash: detailsHash,
             };
             if (!attempt) checkedWrite(key, JSON.stringify(prepared));
-            dioxus.send({ok: true, value: {operation_id: prepared.operation_id, secret: prepared.secret, note}});
+            dioxus.send({ok: true, value: {operation_id: prepared.operation_id, secret: prepared.secret, details: JSON.parse(details)}});
         });
     } else if (['abandon', 'ignored'].includes(input.action)) {
         const attempt = read(input.id);

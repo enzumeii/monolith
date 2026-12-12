@@ -3420,7 +3420,7 @@ async fn transfer_creates_one_open_draft_for_the_cart() {
     );
     assert_eq!(draft["note"], input["note"]);
     assert!(draft.get("reserveInventoryUntil").is_none());
-    assert!(draft.get("email").is_none());
+    assert_eq!(draft["email"], input["email"]);
     assert_eq!(
         clear_transfer(&fixture, &input).await,
         Some(Some("#D1".into()))
@@ -3431,7 +3431,6 @@ async fn transfer_purchase(fixture: &TestFixture) -> Value {
     let mut input = purchase(fixture, "stripe").await;
     set_transfer_enabled(fixture, &input, true).await;
     let fields = input.as_object_mut().unwrap();
-    fields.remove("email");
     fields.remove("provider");
     fields.insert("note".to_owned(), json!("Pickup at booth"));
     input
@@ -3561,7 +3560,10 @@ async fn transfer_validate_requests_without_reaching_shopify() {
             json!([input["items"][0].clone(), input["items"][0].clone()]),
         ),
         ("expected_currency", json!("sgd")),
-        ("email", json!("unused@example.test")),
+        ("email", json!("")),
+        ("email", json!("invalid.example.test")),
+        ("email", json!(" buyer@example.test")),
+        ("email", Value::Null),
         ("note", json!("a".repeat(2001))),
         ("note", json!("invalid\u{0001}note")),
     ] {
@@ -3597,6 +3599,13 @@ async fn transfer_validate_requests_without_reaching_shopify() {
             body_json(response).await
         );
     }
+    let mut missing_email = input.clone();
+    missing_email.as_object_mut().unwrap().remove("email");
+    let response = client
+        .send(request(TRANSFER, Some(SECRET), &missing_email))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 400);
     assert_eq!(upstream.calls(), [] as [Value; 0]);
 }
 

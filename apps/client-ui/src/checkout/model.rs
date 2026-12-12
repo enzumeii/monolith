@@ -80,9 +80,13 @@ pub fn request(
 pub fn transfer_request(
     snapshot: &Cart,
     quote: &ConventionQuote,
+    email: &str,
     note: &str,
 ) -> Result<CreateTransferRequest, String> {
     validate_note(note)?;
+    if !valid_email(email) {
+        return Err("Enter a valid email address before requesting a draft order.".into());
+    }
     if snapshot.items.is_empty()
         || snapshot.items.len() > 100
         || quote.items.len() != snapshot.items.len()
@@ -94,6 +98,7 @@ pub fn transfer_request(
     Ok(CreateTransferRequest {
         operation_id: String::new(),
         convention_id: snapshot.convention_id.clone(),
+        email: email.into(),
         items,
         expected_currency: quote.currency_code.clone(),
         note: (!note.trim().is_empty()).then(|| note.into()),

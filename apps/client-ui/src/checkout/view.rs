@@ -126,12 +126,10 @@ pub fn CheckoutControls(
         |total| format!("Pay {total} by credit card"),
     );
     let note_error = model::validate_note(&note.read()).err();
-    let unavailable = snapshot.items.is_empty()
-        || quote.is_none()
-        || !model::valid_email(&email.read())
-        || note_error.is_some()
-        || *busy.read()
-        || !matches!(saved_state, Some(Ok(_)));
+    let valid_email = model::valid_email(&email.read());
+    let details_ready = valid_email && note_error.is_none() && matches!(saved_state, Some(Ok(_)));
+    let unavailable =
+        snapshot.items.is_empty() || quote.is_none() || !details_ready || *busy.read();
     let paypal_slug = slug.clone();
     let paypal_snapshot = snapshot.clone();
     let paypal_quote = quote.clone();
@@ -144,30 +142,33 @@ pub fn CheckoutControls(
     let show_online = !transfer_enabled
         || payment_methods.contains(&ConventionPaymentMethod::Stripe)
         || payment_methods.contains(&ConventionPaymentMethod::Paypal);
-    let transfer_allowed = note_error.is_none() && matches!(saved_state, Some(Ok(_)));
     let transfer_snapshot = snapshot.clone();
     let transfer_quote = quote.clone();
     rsx! {
         section { class: "panel checkout-controls", aria_label: "Payment",
             h3 { "Payment" }
-            if show_online {
-                label { r#for: "checkout-email", "Confirmation email" }
-                input {
-                    id: "checkout-email",
-                    r#type: "email",
-                    autocomplete: "email",
-                    required: true,
-                    value: "{email}",
-                    disabled: *busy.read(),
-                    oninput: move |event| email.set(event.value()),
-                    placeholder: "you@example.com",
-                }
-                p { class: "hint",
+            label { r#for: "checkout-email", "Confirmation email" }
+            input {
+                id: "checkout-email",
+                r#type: "email",
+                autocomplete: "email",
+                required: true,
+                value: "{email}",
+                disabled: *busy.read(),
+                oninput: move |event| email.set(event.value()),
+                placeholder: "you@example.com",
+            }
+            p { class: "hint",
+                if !show_online {
+                    "We’ll add this email address to your draft order."
+                } else if transfer_enabled {
+                    "Card and PayPal orders send a confirmation to this email. QR and transfer requests use this email on the draft order."
+                } else {
                     "Your order confirmation will be sent to this email. Show it at the convention to confirm your preorder."
                 }
-                if !email.read().is_empty() && !model::valid_email(&email.read()) {
-                    p { class: "hint", "Enter a valid email address to continue." }
-                }
+            }
+            if !email.read().is_empty() && !valid_email {
+                p { class: "hint", "Enter a valid email address to continue." }
             }
             label { r#for: "checkout-note", "Order note (optional)" }
             textarea {
@@ -186,7 +187,15 @@ pub fn CheckoutControls(
             if let Some(message) = note_error {
                 p { id: "checkout-note-error", class: "hint", role: "alert", "{message}" }
             }
-            div { class: "checkout-payment-methods",
+            TransferControls {
+                snapshot: transfer_snapshot,
+                quote: transfer_quote,
+                email: email.read().clone(),
+                note: note.read().clone(),
+                enabled: transfer_enabled,
+                allowed: details_ready,
+                busy,
+                submitting: transfer_submitting,
                 if payment_methods.contains(&ConventionPaymentMethod::Paypal) {
                     button {
                         id: "checkout-paypal",
@@ -271,15 +280,6 @@ pub fn CheckoutControls(
                         span { "{card_label}" }
                     }
                 }
-            }
-            TransferControls {
-                snapshot: transfer_snapshot,
-                quote: transfer_quote,
-                note: note.read().clone(),
-                enabled: transfer_enabled,
-                allowed: transfer_allowed,
-                busy,
-                submitting: transfer_submitting,
             }
             if show_online {
                 p { class: "hint", "Wallet availability depends on your device and the payment gateway." }

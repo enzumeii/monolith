@@ -21,8 +21,14 @@ struct Reply {
 struct TransferAttempt {
     operation_id: String,
     secret: String,
-    note: Option<String>,
+    details: Option<TransferDetails>,
     draft_number: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct TransferDetails {
+    email: String,
+    note: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -104,14 +110,19 @@ pub async fn transfer_draft(
         "identity": identity,
         "convention_id": cart.convention_id,
         "cart_id": cart.checkout_id,
+        "email": request.email,
         "note": request.note,
     }))?;
     let attempt: TransferAttempt = receive(&mut eval).await?;
     if let Some(draft_number) = attempt.draft_number {
         return Ok(draft_number);
     }
+    let details = attempt
+        .details
+        .ok_or("Unable to recover your draft order details.")?;
     request.operation_id = attempt.operation_id;
-    request.note = attempt.note;
+    request.email = details.email;
+    request.note = details.note;
     let number = crate::api::orders::transfer(&request, &attempt.secret)
         .await
         .map_err(|error| error.message)?

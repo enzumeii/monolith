@@ -499,30 +499,37 @@ test('a cancellation published after reservation prevents the actual provider ha
     assert.equal(run.messages[1].ok, false);
 });
 
-test('transfer reuses one identity and keeps the original note in the browser session', async () => {
+test('transfer keeps the original email and note in the browser session and restores its draft', async () => {
     const local = storage();
     const session = storage();
     const navigator = {locks:locks()};
-    const transfer = {action:'transfer', identity:'cart with two items', convention_id:'event', cart_id:'cart', note:'Pickup day 1'};
+    const transfer = {action:'transfer', identity:'cart with two items', convention_id:'event', cart_id:'cart', email:'buyer@example.test', note:'Pickup day 1'};
     const first = begin(transfer, local, navigator, session);
-    const retry = begin({...transfer, note:'Edited note'}, local, navigator, session);
+    const retry = begin({...transfer, email:'edited@example.test', note:'Edited note'}, local, navigator, session);
     const prepared = (await first.boot).value;
+    const retried = (await retry.boot).value;
     assert.match(prepared.secret, /^[a-f0-9]{64}$/);
-    assert.equal(prepared.note, 'Pickup day 1');
-    assert.deepEqual({...(await retry.boot).value}, {...prepared});
-    assert.ok(!JSON.stringify([...local.map]).includes('Pickup day 1'));
-    assert.ok(JSON.stringify([...session.map]).includes('Pickup day 1'));
+    assert.equal(prepared.details.email, 'buyer@example.test');
+    assert.equal(prepared.details.note, 'Pickup day 1');
+    assert.equal(retried.operation_id, prepared.operation_id);
+    assert.deepEqual({...retried.details}, {...prepared.details});
+    for (const detail of [transfer.email, transfer.note]) {
+        assert.ok(!JSON.stringify([...local.map]).includes(detail));
+        assert.ok(JSON.stringify([...session.map]).includes(detail));
+    }
 
-    const otherTab = begin({...transfer, note:null}, local, navigator);
-    assert.match((await otherTab.boot).error, /original order note/);
-    assert.deepEqual({...(await begin(transfer, local, navigator).boot).value}, {...prepared});
+    const otherTab = begin({...transfer, email:'edited@example.test'}, local, navigator);
+    assert.match((await otherTab.boot).error, /original email and order note/);
+    const matchingTab = (await begin(transfer, local, navigator).boot).value;
+    assert.equal(matchingTab.operation_id, prepared.operation_id);
+    assert.deepEqual({...matchingTab.details}, {...prepared.details});
 
     const complete = begin({action:'transfer_complete', identity:transfer.identity, operation_id:prepared.operation_id, draft_number:'#D1234'}, local, navigator, session);
     assert.equal((await complete.boot).ok, true);
-    const restored = (await begin(transfer, local, navigator).boot).value;
+    const restored = (await begin({...transfer, email:'edited@example.test'}, local, navigator).boot).value;
     assert.equal(restored.operation_id, prepared.operation_id);
     assert.equal(restored.draft_number, '#D1234');
-    assert.equal(restored.note, undefined);
+    assert.equal(restored.details, undefined);
     assert.equal(session.map.size, 0);
 
     const edited = (await begin({...transfer, identity:'cart with three items'}, local, navigator).boot).value;

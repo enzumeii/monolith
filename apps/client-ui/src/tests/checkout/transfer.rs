@@ -34,7 +34,7 @@ fn draft_dialog_shows_the_reference_and_two_accessible_actions() {
 }
 
 #[tokio::test]
-async fn an_enabled_convention_submits_the_current_cart_without_an_email() {
+async fn a_transfer_only_convention_requires_an_email_and_submits_the_current_cart() {
     use crate::{
         api::tests::{catalogue, responses},
         pages::tests::{CHECKOUT, Screen, TestDocument, click, input, mounted, until},
@@ -62,11 +62,19 @@ async fn an_enabled_convention_submits_the_current_cart_without_an_email() {
     };
     let operation_id = "a2913eb5-722d-41a3-a521-632e7fa8cc9a";
     let secret = "ab".repeat(32);
+    let email = "buyer@example.test";
     let document = TestDocument::new(vec![]);
     document.script_reply("\"action\":\"read\"", json!({"ok": true, "value": null}));
     document.script_reply(
         "\"action\":\"transfer\"",
-        json!({"ok": true, "value": {"operation_id": operation_id, "secret": secret, "note": "Pickup day 1"}}),
+        json!({
+            "ok": true,
+            "value": {
+                "operation_id": operation_id,
+                "secret": secret,
+                "details": {"email": email, "note": "Pickup day 1"}
+            }
+        }),
     );
     document.script_reply(
         "\"action\":\"transfer_complete\"",
@@ -88,7 +96,12 @@ async fn an_enabled_convention_submits_the_current_cart_without_an_email() {
                 document.clone(),
             );
             let html = until(&mut dom, "For QR payment/transfer: click here").await;
-            assert!(!html.contains("Confirmation email"));
+            assert_transfer_only_checkout(&html);
+            input(&mut dom, "checkout-email", "input", "invalid");
+            until(&mut dom, "Enter a valid email address to continue.").await;
+            click(&mut dom, "id", "checkout-transfer");
+            assert!(!document.scripts.borrow().iter().any(|script| script.contains("\"action\":\"transfer\"")));
+            input(&mut dom, "checkout-email", "input", email);
             input(&mut dom, "checkout-note", "input", "Pickup day 1");
             click(&mut dom, "id", "checkout-transfer");
             until(&mut dom, "Draft order #D1234").await;
@@ -114,9 +127,28 @@ async fn an_enabled_convention_submits_the_current_cart_without_an_email() {
             .contains(&format!("authorization: bearer {secret}"))
     );
     let body: domain::dto::checkout::CreateTransferRequest =
-        serde_json::from_str(body).expect("transfer request without email or provider");
+        serde_json::from_str(body).expect("transfer request");
     assert_eq!(body.operation_id, operation_id);
+    assert_eq!(body.email, email);
     assert_eq!(body.note.as_deref(), Some("Pickup day 1"));
     assert_eq!(body.items[0].quantity, 2);
     assert_eq!(body.items[0].expected_unit_price, 1230);
+}
+
+fn assert_transfer_only_checkout(html: &str) {
+    assert!(html.contains("Confirmation email"));
+    assert!(html.contains("We’ll add this email address to your draft order."));
+    assert!(!html.contains("Your order confirmation will be sent to this email."));
+    let payment_grid = html
+        .split_once(r#"class="checkout-payment-methods">"#)
+        .expect("payment grid")
+        .1
+        .split_once("</div>")
+        .expect("payment grid closing tag")
+        .0;
+    assert_eq!(payment_grid.matches("<button").count(), 1);
+    assert!(payment_grid.contains(r#"class="checkout-payment-button checkout-transfer""#));
+    assert!(payment_grid.contains(r#"class="checkout-payment-marks""#));
+    assert!(payment_grid.contains("<svg"));
+    assert!(payment_grid.contains(" disabled"));
 }
