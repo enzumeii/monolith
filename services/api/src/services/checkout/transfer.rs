@@ -171,7 +171,7 @@ async fn recover(
     let page = shopify
         .draft_orders(
             PageRequest {
-                first: 250,
+                first: 2,
                 after: None,
             },
             Some(&format!("tag:'{tag}'")),

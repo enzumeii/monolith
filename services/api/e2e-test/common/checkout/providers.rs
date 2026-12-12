@@ -754,12 +754,12 @@ fn draft(scenario: &Scenario) -> Value {
 }
 
 fn draft_search(scenario: &Scenario, body: &Value) -> Value {
-    assert_eq!(body["variables"]["first"], 250);
     let query = body["variables"]["query"].as_str().unwrap();
     if let Some(tag) = query
         .strip_prefix("tag:'qr-")
         .and_then(|value| value.strip_suffix("'"))
     {
+        assert_eq!(body["variables"]["first"], 2);
         let matched = scenario.tags.contains(&json!(format!("qr-{tag}")));
         let nodes = if matched {
             vec![draft(scenario)["draftOrder"].clone()]
@@ -768,6 +768,7 @@ fn draft_search(scenario: &Scenario, body: &Value) -> Value {
         };
         return json!({"draftOrders":{"nodes":nodes,"pageInfo":{"hasNextPage":false,"endCursor":null}}});
     }
+    assert_eq!(body["variables"]["first"], 250);
     let metadata = if scenario.draft_input.is_object() {
         metadata_mode(scenario)
     } else {
