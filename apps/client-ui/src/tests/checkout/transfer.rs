@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn draft_dialog_renders_the_exact_message_and_configured_instagram_destination() {
+fn draft_dialog_shows_the_reference_and_two_accessible_actions() {
     fn app() -> Element {
         rsx! { TransferDialog { number: "#D1234".to_string(), dismiss: |()| {} } }
     }
@@ -11,14 +11,26 @@ fn draft_dialog_renders_the_exact_message_and_configured_instagram_destination()
     dom.rebuild_in_place();
     let html = dioxus_ssr::render(&dom);
     assert!(html.contains("Draft order #D1234"));
-    assert!(html.contains(
-        "Hi, we ordered through the convention site with this order number #D1234 what should I do next?"
-    ));
-    assert!(html.contains("readonly"));
-    assert!(html.contains("copy text"));
-    assert!(html.contains(r#"href="https://www.instagram.com/zuzuroll.co""#));
-    assert!(html.contains(r#"rel="noopener noreferrer""#));
-    assert!(html.contains("Open Instagram"));
+    assert!(
+        html.contains("Copy the message, open Instagram, and paste it into a DM to @zuzuroll.co.")
+    );
+    assert!(!html.contains("<textarea"));
+    assert!(!html.contains("Message to send"));
+    let copy = html.split("<button").nth(1).expect("copy action");
+    let copy = copy.split("</button>").next().expect("copy button");
+    assert!(copy.contains(r#"class="primary checkout-transfer-copy""#));
+    assert!(copy.contains("<svg"));
+    assert!(copy.contains("copy text"));
+
+    let instagram = html.split("<a ").nth(1).expect("Instagram action");
+    let instagram = instagram.split("</a>").next().expect("Instagram link");
+    assert!(instagram.contains(r#"href="https://www.instagram.com/zuzuroll.co""#));
+    assert!(instagram.contains(r#"aria-label="Open Instagram""#));
+    assert!(instagram.contains(r#"rel="noopener noreferrer""#));
+    assert!(instagram.contains("<svg"));
+    assert!(!instagram.contains(">Open Instagram<"));
+    assert_eq!(html.matches("<button").count(), 1);
+    assert!(!html.contains("Message copied."));
 }
 
 #[tokio::test]
@@ -73,13 +85,23 @@ async fn an_enabled_convention_submits_the_current_cart_without_an_email() {
             let (mut dom, _) = mounted(
                 Screen::Cart(catalogue, cart.checkout_id.clone()),
                 cart,
-                document,
+                document.clone(),
             );
             let html = until(&mut dom, "For QR payment/transfer: click here").await;
             assert!(!html.contains("Confirmation email"));
             input(&mut dom, "checkout-note", "input", "Pickup day 1");
             click(&mut dom, "id", "checkout-transfer");
             until(&mut dom, "Draft order #D1234").await;
+            document.script_reply("navigator.clipboard.writeText", json!(false));
+            click(&mut dom, "class", "primary checkout-transfer-copy");
+            until(
+                &mut dom,
+                "Couldn’t copy the message. Send your draft order number to @zuzuroll.co on Instagram.",
+            )
+            .await;
+            assert!(document.scripts.borrow().iter().any(|script| script.contains(
+                r#"navigator.clipboard.writeText("Hi, we ordered through the convention site with this order number #D1234 what should I do next?")"#
+            )));
         },
     )
     .await;

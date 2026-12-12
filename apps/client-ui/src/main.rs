@@ -6,6 +6,7 @@ mod cart;
 mod checkout;
 mod config;
 mod country;
+mod icons;
 mod pages;
 mod route;
 

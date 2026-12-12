@@ -1,5 +1,5 @@
 use super::{browser, model};
-use crate::{cart::Cart, config::Settings};
+use crate::{cart::Cart, config::Settings, icons::InstagramIcon};
 use dioxus::prelude::*;
 use domain::dto::ConventionQuote;
 use ui::{ErrorMessage, LoadingMessage};
@@ -69,12 +69,10 @@ fn TransferDialog(number: String, dismiss: Callback<()>) -> Element {
     let instagram_url = use_context::<Settings>().contact.instagram_url;
     let (id, mounted) = ui::use_native_dialog(true, true);
     let title_id = format!("{id}-title");
-    let message_id = format!("{id}-message");
-    let message = format!(
+    let clipboard = format!(
         "Hi, we ordered through the convention site with this order number {number} what should I do next?"
     );
-    let clipboard = message.clone();
-    let mut copy_feedback = use_signal(|| "");
+    let mut copy_failed = use_signal(|| false);
     rsx! {
         dialog {
             id,
@@ -87,36 +85,47 @@ fn TransferDialog(number: String, dismiss: Callback<()>) -> Element {
             },
             h2 { id: title_id, "Pay by QR code or bank transfer" }
             p { class: "checkout-transfer-number", "Draft order {number}" }
-            p { "Send this message to @zuzuroll.co on Instagram. The shop will confirm availability and send payment instructions." }
-            label { r#for: message_id.clone(), "Message to send" }
-            textarea { id: message_id, readonly: true, rows: "3", value: message }
+            p { "Copy the message, open Instagram, and paste it into a DM to @zuzuroll.co." }
             div { class: "checkout-transfer-actions",
-                button { onclick: move |_| {
-                    let Ok(text) = serde_json::to_string(&clipboard) else {
-                        return;
-                    };
-                    let mut result = document::eval(&format!(
-                        "try {{ await navigator.clipboard.writeText({text}); dioxus.send(true); }} catch {{ dioxus.send(false); }}"
-                    ));
-                    spawn(async move {
-                        let copied = result.recv::<bool>().await.unwrap_or_default();
-                        copy_feedback.set(if copied {
-                            "Message copied."
-                        } else {
-                            "Select the message above to copy it manually."
+                button {
+                    class: "primary checkout-transfer-copy",
+                    onclick: move |_| {
+                        let Ok(text) = serde_json::to_string(&clipboard) else {
+                            return;
+                        };
+                        let mut result = document::eval(&format!(
+                            "try {{ await navigator.clipboard.writeText({text}); dioxus.send(true); }} catch {{ dioxus.send(false); }}"
+                        ));
+                        spawn(async move {
+                            copy_failed.set(!result.recv::<bool>().await.unwrap_or_default());
                         });
-                    });
-                }, "copy text" }
+                    },
+                    svg {
+                        view_box: "0 0 24 24",
+                        fill: "none",
+                        stroke: "currentColor",
+                        stroke_width: "1.8",
+                        stroke_linecap: "round",
+                        stroke_linejoin: "round",
+                        "aria-hidden": "true",
+                        "focusable": "false",
+                        rect { x: "8", y: "8", width: "12", height: "12", rx: "2" }
+                        path { d: "M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" }
+                    }
+                    "copy text"
+                }
                 a {
-                    class: "button-link primary",
+                    class: "button-link checkout-transfer-instagram",
                     href: instagram_url,
+                    aria_label: "Open Instagram",
                     target: "_blank",
                     rel: "noopener noreferrer",
-                    "Open Instagram"
+                    InstagramIcon {}
                 }
-                button { onclick: move |_| dismiss(()), "Close" }
             }
-            p { role: "status", "{copy_feedback}" }
+            if *copy_failed.read() {
+                p { role: "status", "Couldn’t copy the message. Send your draft order number to @zuzuroll.co on Instagram." }
+            }
         }
     }
 }
