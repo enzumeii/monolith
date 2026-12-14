@@ -192,7 +192,7 @@ fn CartLine(line: super::model::ReconciledLine, currency: String) -> Element {
     let remove_label = format!("Remove {} / {}", line.title, line.variant_title);
     rsx! { article { class: "panel portal-cart-line",
         if let Some(image) = line.image.as_ref().filter(|image| crate::pages::safe_image(&image.url)) {
-            img { class: "portal-cart-image", src: "{image.url}", alt: "{line.title} / {line.variant_title}" }
+            ui::ImagePreview { src: "{image.url}", alt: "{line.title} / {line.variant_title}", image_class: "portal-cart-image" }
         } else {
             div { class: "portal-cart-image portal-cart-image-placeholder", role: "img", aria_label: "No image available", "✦" }
         }

@@ -50,7 +50,7 @@ fn ProductContent(product: PublicProduct, currency: String) -> Element {
         article { class: "panel portal-product-detail",
             div { class: "portal-product-summary",
                 if let Some(image) = product.featured_image.as_ref().filter(|image| safe_image(&image.url)) {
-                    img { class: "portal-product-image", src: "{image.url}", alt: "{product.title}", loading: "lazy" }
+                    ui::ImagePreview { src: "{image.url}", alt: "{product.title}", image_class: "portal-product-image" }
                 }
                 div { class: "portal-product-summary-copy",
                     Heading { title: product.title.clone(), level: HeadingLevel::Section }
@@ -82,7 +82,7 @@ fn VariantPicker(variant: PublicVariant, product_title: String, currency: String
     let item = variant.clone();
     rsx! { li { class: "portal-variant",
         div { class: "portal-variant-media",
-            if let Some(image) = variant.image.as_ref().filter(|image| safe_image(&image.url)) { img { class: "portal-variant-image", src: "{image.url}", alt: "{product_title} / {variant.title}", loading: "lazy" } }
+            if let Some(image) = variant.image.as_ref().filter(|image| safe_image(&image.url)) { ui::ImagePreview { src: "{image.url}", alt: "{product_title} / {variant.title}", image_class: "portal-variant-image" } }
         }
         div { class: "portal-variant-details",
             h4 { "{variant.title}" }

@@ -1,6 +1,6 @@
 use domain::dto::{
-    ConventionDTO, ConventionPaymentMethod, ConventionVariantDTO, ConventionVariantInput,
-    CreateConvention, PatchConvention, PatchField, ReplaceConventionVariants,
+    ConventionDTO, ConventionPaymentMethod, ConventionVariantChange, ConventionVariantDTO,
+    ConventionVariantInput, CreateConvention, PatchConvention, PatchConventionVariants, PatchField,
 };
 use std::collections::BTreeMap;
 
@@ -181,7 +181,7 @@ pub fn convention_slug(name: &str) -> String {
 }
 #[derive(Clone, Default, PartialEq)]
 pub struct Selection {
-    pub items: BTreeMap<String, ConventionVariantInput>,
+    pub items: Vec<ConventionVariantInput>,
     pub loaded: bool,
 }
 impl Selection {
@@ -190,45 +190,77 @@ impl Selection {
             loaded: true,
             items: items
                 .into_iter()
-                .map(|item| {
-                    (
-                        item.shopify_variant_id.clone(),
-                        ConventionVariantInput {
-                            shopify_product_id: item.shopify_product_id.clone(),
-                            shopify_variant_id: item.shopify_variant_id.clone(),
-                            final_price: item.final_price.clone(),
-                        },
-                    )
+                .map(|item| ConventionVariantInput {
+                    shopify_product_id: item.shopify_product_id.clone(),
+                    shopify_variant_id: item.shopify_variant_id.clone(),
+                    final_price: item.final_price.clone(),
                 })
                 .collect(),
         }
     }
-    pub fn insert(&mut self, product: String, variant: String) {
+    pub fn contains(&self, variant: &str) -> bool {
         self.items
-            .entry(variant.clone())
-            .or_insert(ConventionVariantInput {
+            .iter()
+            .any(|item| item.shopify_variant_id == variant)
+    }
+    pub fn get_mut(&mut self, variant: &str) -> Option<&mut ConventionVariantInput> {
+        self.items
+            .iter_mut()
+            .find(|item| item.shopify_variant_id == variant)
+    }
+    pub fn insert(&mut self, product: String, variant: String) {
+        if !self.contains(&variant) {
+            self.items.push(ConventionVariantInput {
                 shopify_product_id: product,
                 shopify_variant_id: variant,
                 final_price: String::new(),
             });
+        }
     }
-    pub fn request(&self) -> Result<ReplaceConventionVariants, String> {
+    pub fn remove(&mut self, variant: &str) {
+        self.items.retain(|item| item.shopify_variant_id != variant);
+    }
+    pub fn request(&self, saved: &Self) -> Result<PatchConventionVariants, String> {
         if !self.loaded {
             return Err("Load every saved membership page before saving".into());
         }
-        if self.items.len() > 250 {
-            return Err("Select no more than 250 variants".into());
-        }
-        if self
+        let prior: BTreeMap<_, _> = saved
             .items
-            .values()
-            .any(|item| !positive_decimal(&item.final_price))
-        {
-            return Err("Enter a positive decimal price for every selected variant".into());
+            .iter()
+            .map(|row| (row.shopify_variant_id.as_str(), row))
+            .collect();
+        let current: BTreeMap<_, _> = self
+            .items
+            .iter()
+            .map(|row| (row.shopify_variant_id.as_str(), row))
+            .collect();
+        let mut changes = Vec::new();
+        for row in &self.items {
+            let before = prior.get(row.shopify_variant_id.as_str()).copied();
+            if before != Some(row) {
+                if !positive_decimal(&row.final_price) {
+                    return Err("Enter a positive decimal price for every selected variant".into());
+                }
+                changes.push(ConventionVariantChange {
+                    before: before.cloned(),
+                    after: Some(row.clone()),
+                });
+            }
         }
-        Ok(ReplaceConventionVariants {
-            items: self.items.values().cloned().collect(),
-        })
+        changes.extend(
+            saved
+                .items
+                .iter()
+                .filter(|row| !current.contains_key(row.shopify_variant_id.as_str()))
+                .map(|row| ConventionVariantChange {
+                    before: Some(row.clone()),
+                    after: None,
+                }),
+        );
+        if changes.len() > 250 {
+            return Err("Save up to 250 changes at a time".into());
+        }
+        Ok(PatchConventionVariants { changes })
     }
 }
 #[derive(Clone, Default, PartialEq)]

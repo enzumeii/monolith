@@ -1,0 +1,22 @@
+$kind: http-request
+description: 'Apply 1–250 variant changes atomically. A null before adds an item and a null after removes it. Existing selections must match before. Successful responses contain changed rows that remain selected. Stale selections return 409. Provider errors leave stored selections intact.'
+url: "{{server}}/v1/admin/conventions/:convention_id/variants"
+method: PATCH
+pathVariables:
+  convention_id: 0102a8f8-464b-46e3-8241-1466de5e58a0
+body:
+  type: json
+  content: |-
+    {
+      "changes": [
+        {
+          "before": null,
+          "after": {
+            "shopify_product_id": "gid://shopify/Product/123",
+            "shopify_variant_id": "gid://shopify/ProductVariant/456",
+            "final_price": "27.50"
+          }
+        }
+      ]
+    }
+order: 7100

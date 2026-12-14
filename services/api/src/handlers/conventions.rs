@@ -10,7 +10,7 @@ use axum::{
 use domain::dto::{
     ConventionDTO, ConventionListResponse, ConventionVariantListResponse,
     ConventionVariantsResponse, CreateConvention, ListConventionVariantsQuery,
-    ListConventionsQuery, PatchConvention, ReplaceConventionVariants,
+    ListConventionsQuery, PatchConvention, PatchConventionVariants, ReplaceConventionVariants,
 };
 pub async fn list(
     State(state): State<AppState>,
@@ -137,6 +137,29 @@ pub async fn replace(
             super::dependencies::shopify_client(&state),
             id,
             items,
+        )
+        .await?,
+    ))
+}
+
+pub async fn patch_variants(
+    State(state): State<AppState>,
+    uri: Uri,
+    path: Result<Path<String>, PathRejection>,
+    body: Result<Json<PatchConventionVariants>, JsonRejection>,
+) -> Result<Json<ConventionVariantsResponse>, AppError> {
+    validations::conventions::no_query(uri.query())?;
+    let id = validations::common::uuid_path(path, "Invalid convention identifier")?;
+    let changes = validations::conventions::variant_changes(validations::common::body(
+        body,
+        "Invalid convention variant changes",
+    )?)?;
+    Ok(Json(
+        services::conventions::patch_variants(
+            &state.pool,
+            super::dependencies::shopify_client(&state),
+            id,
+            changes,
         )
         .await?,
     ))

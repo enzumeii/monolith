@@ -17,6 +17,8 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             "/{id}/variants",
-            get(handlers::conventions::variants).put(handlers::conventions::replace),
+            get(handlers::conventions::variants)
+                .put(handlers::conventions::replace)
+                .patch(handlers::conventions::patch_variants),
         )
 }

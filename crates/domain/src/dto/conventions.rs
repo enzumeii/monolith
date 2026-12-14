@@ -66,6 +66,19 @@ pub struct ConventionVariantInput {
 pub struct ReplaceConventionVariants {
     pub items: Vec<ConventionVariantInput>,
 }
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PatchConventionVariants {
+    pub changes: Vec<ConventionVariantChange>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConventionVariantChange {
+    pub before: Option<ConventionVariantInput>,
+    pub after: Option<ConventionVariantInput>,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 pub struct ConventionDTO {
     pub id: String,

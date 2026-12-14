@@ -2,7 +2,7 @@ use super::{ApiResult, valid_uuid_id};
 use domain::dto::{
     CatalogueImage, ConventionDTO, ConventionListResponse, ConventionOptionsResponse,
     ConventionVariantDTO, CreateConvention, ListConventionVariantsQuery, ListConventionsQuery,
-    PatchConvention, PatchField, ReplaceConventionVariants,
+    PatchConvention, PatchConventionVariants, PatchField,
 };
 use reqwest::Method;
 use serde::Deserialize;
@@ -70,7 +70,8 @@ pub async fn variants(id: &str, page: u32) -> ApiResult<SelectedVariantPage> {
 }
 pub async fn all_variants(id: &str) -> ApiResult<Vec<SelectedVariant>> {
     let mut items = Vec::new();
-    for page in 1..=3 {
+    let mut seen = std::collections::HashSet::new();
+    for page in 1..=u32::MAX {
         let response = variants(id, page).await?;
         if response.page != page
             || response.per_page != 100
@@ -86,17 +87,17 @@ pub async fn all_variants(id: &str) -> ApiResult<Vec<SelectedVariant>> {
                 "Incomplete selected variants response; reload before saving",
             ));
         }
-        items.extend(response.items);
-        let unique: std::collections::HashSet<_> = items
+        if response
+            .items
             .iter()
-            .map(|item| &item.membership.shopify_variant_id)
-            .collect();
-        if items.len() > 250 || unique.len() != items.len() {
+            .any(|item| !seen.insert(item.membership.shopify_variant_id.clone()))
+        {
             return Err(super::ApiError::new(
                 reqwest::StatusCode::BAD_GATEWAY,
                 "Invalid selected variants response; reload before saving",
             ));
         }
+        items.extend(response.items);
         if !response.has_next {
             return Ok(items);
         }
@@ -106,11 +107,11 @@ pub async fn all_variants(id: &str) -> ApiResult<Vec<SelectedVariant>> {
         "Selected variants could not be loaded completely",
     ))
 }
-pub async fn replace_variants(
+pub async fn patch_variants(
     id: &str,
-    input: ReplaceConventionVariants,
+    input: PatchConventionVariants,
 ) -> ApiResult<SelectedVariants> {
-    super::decode(child_request(Method::PUT, id, "variants")?.json(&input)).await
+    super::decode(child_request(Method::PATCH, id, "variants")?.json(&input)).await
 }
 pub fn logo_preview_url(value: &str) -> Option<String> {
     let url = reqwest::Url::parse(value).ok()?;

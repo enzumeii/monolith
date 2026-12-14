@@ -215,7 +215,8 @@ mod mounted {
             assert_eq!(search, r#"product_type:"Shirts" AND title:"Fox""#);
         }
         for request in &requests[3..] {
-            assert!(request.ends_with(r#"{"items":[{"shopify_product_id":"1","shopify_variant_id":"2","final_price":"12.990"}]}"#));
+            assert!(request.starts_with("PATCH "));
+            assert!(request.ends_with(r#"{"changes":[{"before":null,"after":{"shopify_product_id":"1","shopify_variant_id":"2","final_price":"12.990"}}]}"#));
         }
     }
     #[tokio::test]
@@ -245,7 +246,7 @@ mod mounted {
                 form_event(&dom, inputs[0], "input", "Shirts");
                 form_event(&dom, inputs[1], "input", "Fox");
                 form_event(&dom, listeners(&initial, "submit")[0], "submit", "");
-                let browse = settle(&mut dom).await;
+                settle(&mut dom).await;
                 let html = dioxus_ssr::render(&dom);
                 for expected in [
                     "Fox shirt",
@@ -257,8 +258,12 @@ mod mounted {
                 }
                 assert!(html.contains("https://cdn.test/product.png"));
                 assert!(html.contains("convention-thumbnail"));
-                let clicks = listeners(&browse, "click");
-                form_event(&dom, clicks[0], "click", "");
+                form_event(
+                    &dom,
+                    crate::test_events::element_id(&dom, "select-catalogue-variant-2"),
+                    "click",
+                    "",
+                );
                 settle(&mut dom).await;
                 form_event(
                     &dom,
@@ -289,7 +294,12 @@ mod mounted {
                 assert!(reopened.contains("Already selected"));
                 assert!(reopened.contains("Changed draft title"));
                 assert!(reopened.contains("12.990"));
-                form_event(&dom, clicks[1], "click", "");
+                form_event(
+                    &dom,
+                    crate::test_events::element_id(&dom, "next-catalogue-page"),
+                    "click",
+                    "",
+                );
                 settle(&mut dom).await;
                 let html = dioxus_ssr::render(&dom);
                 assert!(html.contains("No variants match"));
@@ -314,7 +324,7 @@ mod mounted {
         assert_catalogue_requests(&requests);
     }
     #[tokio::test]
-    async fn enriched_put_explicit_null_removes_stale_details_without_dirtying_price() {
+    async fn enriched_patch_explicit_null_removes_stale_details_without_dirtying_price() {
         let initial = page(&saved(
             r#", "product_title":"Fox shirt", "variant_title":"Blue / M", "sku":"OLD-SKU", "variant_image":{"url":"https://cdn.test/old.png"}, "available_quantity":5"#,
         ));

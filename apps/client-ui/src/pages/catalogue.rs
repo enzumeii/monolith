@@ -74,7 +74,7 @@ fn ProductCard(product: PublicProduct, slug: String) -> Element {
     let count = product.variants.len();
     let variant_label = if count == 1 { "variant" } else { "variants" };
     rsx! { article { class: "panel portal-product",
-        if let Some(image) = product.featured_image.as_ref().filter(|image| safe_image(&image.url)) { img { class: "portal-product-image", src: "{image.url}", alt: "{product.title}", loading: "lazy" } }
+        if let Some(image) = product.featured_image.as_ref().filter(|image| safe_image(&image.url)) { ui::ImagePreview { src: "{image.url}", alt: "{product.title}", image_class: "portal-product-image" } }
         h3 { "{product.title}" }
         if !product.product_type.is_empty() { p { class: "meta", "{product.product_type}" } }
         p { class: "portal-description", "data-description-preview": "{product.description}", "{product.description}" }
