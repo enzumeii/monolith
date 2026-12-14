@@ -12,3 +12,5 @@ Tested source commit: `592741e64d8fdb466b6acbf6d1dffcfa121ddc7f`.
 The screenshot records show synthetic products, prices, and identifiers.
 
 The live Shopify and local API verification independently saved 250 + 22 = 272 variants and browsed and quoted all 22 actual Multifandom Clickers for AUD 605.00. All membership changes were stored in the isolated local PostgreSQL database.
+
+The final PR head 3dca22d318e6e89d95287a6ad0f06cdb8ebb281e keeps the observed behavior and adds an equivalent string update and explicit test assertion messages. Pinned Rust 1.99 backoffice Clippy passes.
