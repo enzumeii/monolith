@@ -1,0 +1,5 @@
+Real local TCP regression using PostgreSQL and a controlled Shopify GraphQL endpoint.
+
+running 1 test
+test v1::conventions::products::adding_22_clickers_to_250_existing_variants_keeps_all_visible_and_quotable ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 2.80s
