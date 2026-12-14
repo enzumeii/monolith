@@ -33,7 +33,6 @@
 .convention-result-images { display: flex; align-items: flex-start; gap: .5rem; }
 .convention-result-images figure { margin: 0; }
 .convention-result-images figcaption { max-width: 64px; color: var(--muted); font-size: .75rem; line-height: 1.2; }
-.convention-result-images img { display: block; width: 56px; height: 56px; object-fit: contain; }
 .convention-result-title { margin: 0 0 .25rem; font-size: 1rem; font-weight: 700; }
 .convention-result-details { margin: .35rem 0; font-size: .9rem; }
 .convention-result-details .convention-label { display: block; }
@@ -73,7 +72,7 @@
 
 dialog.popup.convention-catalogue-popup { width: 80vw; max-width: 80vw; height: 80dvh; max-height: 80dvh; }
 .convention-catalogue-popup .convention-section { margin: 0; padding: 0; }
-.convention-catalogue-popup .convention-result-images img { width: clamp(96px, 10vw, 160px); height: clamp(96px, 10vw, 160px); }
+.convention-catalogue-popup .convention-result-images .convention-thumbnail { width: clamp(96px, 10vw, 160px); height: clamp(96px, 10vw, 160px); }
 .convention-catalogue-popup .convention-result-images figcaption { max-width: 160px; }
 @media (max-width: 600px) { dialog.popup.convention-catalogue-popup { width: 95vw; max-width: 95vw; height: 90dvh; max-height: 90dvh; } }
 

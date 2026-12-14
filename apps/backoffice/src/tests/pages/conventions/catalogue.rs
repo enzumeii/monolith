@@ -245,7 +245,7 @@ mod mounted {
                 form_event(&dom, inputs[0], "input", "Shirts");
                 form_event(&dom, inputs[1], "input", "Fox");
                 form_event(&dom, listeners(&initial, "submit")[0], "submit", "");
-                let browse = settle(&mut dom).await;
+                settle(&mut dom).await;
                 let html = dioxus_ssr::render(&dom);
                 for expected in [
                     "Fox shirt",
@@ -257,8 +257,12 @@ mod mounted {
                 }
                 assert!(html.contains("https://cdn.test/product.png"));
                 assert!(html.contains("convention-thumbnail"));
-                let clicks = listeners(&browse, "click");
-                form_event(&dom, clicks[0], "click", "");
+                form_event(
+                    &dom,
+                    crate::test_events::element_id(&dom, "select-catalogue-variant-2"),
+                    "click",
+                    "",
+                );
                 settle(&mut dom).await;
                 form_event(
                     &dom,
@@ -289,7 +293,12 @@ mod mounted {
                 assert!(reopened.contains("Already selected"));
                 assert!(reopened.contains("Changed draft title"));
                 assert!(reopened.contains("12.990"));
-                form_event(&dom, clicks[1], "click", "");
+                form_event(
+                    &dom,
+                    crate::test_events::element_id(&dom, "next-catalogue-page"),
+                    "click",
+                    "",
+                );
                 settle(&mut dom).await;
                 let html = dioxus_ssr::render(&dom);
                 assert!(html.contains("No variants match"));

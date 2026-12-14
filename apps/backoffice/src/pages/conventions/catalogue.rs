@@ -210,7 +210,7 @@ pub fn SelectionEditor(
                         }
                         td {
                             if let Some((url, alt)) = detail.variant_image.filter(|(url, _)| safe_image_url(url)) {
-                                img { class: "convention-variant-image", src: url, alt, loading: "lazy" }
+                                ui::ImagePreview { src: url, alt, image_class: "convention-variant-image" }
                             } else { p { "No variant image" } }
                         }
                         td { label { class: "convention-label", r#for: "variant-price-{row.shopify_variant_id}", "Final price ({currency})" }
@@ -277,7 +277,7 @@ pub fn SelectionEditor(
                                     span { class: "convention-label", "Source price" }
                                     p { class: "convention-value", "{source.price} {source.currency}" }
                                 }
-                                td { button { r#type: "button", class: "primary", disabled: !current.loaded || memberships.pending() || saving.read().pending() || !source.eligible || current.items.contains_key(&source.id) || current.items.len() >= 250,
+                                td { button { id: "select-catalogue-variant-{source.id}", r#type: "button", class: "primary", disabled: !current.loaded || memberships.pending() || saving.read().pending() || !source.eligible || current.items.contains_key(&source.id) || current.items.len() >= 250,
                                     onclick: move |_| {
                                         if !selection.read().loaded || saving.read().pending() || !source.eligible || selection.read().items.contains_key(&source.id) || selection.read().items.len() >= 250 { return; }
                                         details.write().insert(source.id.clone(), VariantDetails {
@@ -290,7 +290,7 @@ pub fn SelectionEditor(
                     }
                 }
                 if let Some(cursor) = next_cursor {
-                    button { r#type: "button", class: "ghost", disabled: browse.pending(), onclick: move |_| { if let Some(mut query) = submitted() { query.cursor = Some(cursor.clone()); submitted.set(Some(query)); } }, "Next catalogue page" }
+                    button { id: "next-catalogue-page", r#type: "button", class: "ghost", disabled: browse.pending(), onclick: move |_| { if let Some(mut query) = submitted() { query.cursor = Some(cursor.clone()); submitted.set(Some(query)); } }, "Next catalogue page" }
                 }
             }
         }
@@ -317,7 +317,7 @@ fn CatalogueImage(image: Option<(String, String)>, label: String, fallback: Stri
         figure { class: "convention-result-image",
             figcaption { class: "convention-label", "{label}" }
             if let Some((url, alt)) = image.filter(|(url, _)| safe_image_url(url) && !failed()) {
-                img { class: "convention-thumbnail", src: url, alt, loading: "lazy", width: "160", height: "160", onerror: move |_| failed.set(true) }
+                ui::ImagePreview { src: url, alt, image_class: "convention-thumbnail", on_error: move |()| failed.set(true) }
             } else { span { class: "convention-label", "{fallback}" } }
         }
     }
