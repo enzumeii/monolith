@@ -1,6 +1,9 @@
 use super::conventions::{logo, money};
 use crate::{
-    client::{s3::S3Client, shopify::ShopifyClient},
+    client::{
+        s3::S3Client,
+        shopify::{ShopifyClient, VARIANT_NODE_LIMIT},
+    },
     error::{AppError, upstream},
     models::{
         conventions::{Convention, ConventionVariant},
@@ -183,6 +186,9 @@ async fn current(
         .map(|saved| ShopifyId::new(&saved.shopify_variant_id))
         .collect::<Result<Vec<_>, _>>()
         .map_err(|error| upstream(error))?;
+    if ids.len() <= VARIANT_NODE_LIMIT {
+        return shopify.variant_nodes(&ids).await.map_err(upstream);
+    }
     let mut variants = Vec::with_capacity(ids.len());
     for batch in ids.chunks(50) {
         variants.extend(shopify.variant_nodes(batch).await.map_err(upstream)?);

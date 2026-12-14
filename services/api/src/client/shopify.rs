@@ -23,6 +23,8 @@ pub(crate) enum TagAction {
     Remove,
 }
 use std::time::Duration;
+pub(crate) const VARIANT_NODE_LIMIT: usize = 250;
+
 pub struct ShopifyClient {
     graphql: GraphqlClient,
     headers: HeaderMap,
@@ -270,7 +272,7 @@ impl ShopifyClient {
         ids: &[ShopifyId],
     ) -> Result<Vec<Option<crate::models::shopify::variant_nodes::LiveVariant>>, ClientError> {
         use crate::models::shopify::variant_nodes::{VariantNode, VariantNodesData};
-        if ids.is_empty() || ids.len() > 250 {
+        if ids.is_empty() || ids.len() > VARIANT_NODE_LIMIT {
             return Err(ClientError::new(ClientErrorKind::InvalidInput(
                 "Expected 1 to 250 variant IDs",
             )));
