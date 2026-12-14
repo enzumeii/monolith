@@ -255,7 +255,7 @@ pub fn SelectionEditor(
                                 let mut saved_value = snapshot.clone();
                                 for row in value.items {
                                     if let Some(item) = saved_value.get_mut(&row.membership.shopify_variant_id) {
-                                        item.final_price = row.membership.final_price.clone();
+                                        item.final_price.clone_from(&row.membership.final_price);
                                     }
                                     details.write().entry(row.membership.shopify_variant_id.clone()).or_default().apply_saved(&row);
                                 }

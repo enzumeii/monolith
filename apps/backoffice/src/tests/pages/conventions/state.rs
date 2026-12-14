@@ -18,7 +18,11 @@ fn exact_prices_remain_strings_and_search_never_discards_selected_items() {
         .request(&Selection::default())
         .expect("valid fixture value");
     assert_eq!(
-        request.changes[0].after.as_ref().unwrap().final_price,
+        request.changes[0]
+            .after
+            .as_ref()
+            .expect("variant change contains the fixture selection")
+            .final_price,
         "12.990"
     );
     assert!(positive_decimal("0.001"));
@@ -52,7 +56,7 @@ fn loading_saved_memberships_is_atomic_and_sets_the_persisted_baseline() {
             .changes[0]
             .after
             .as_ref()
-            .unwrap()
+            .expect("variant change contains the fixture selection")
             .final_price,
         "12.99"
     );
@@ -83,12 +87,21 @@ fn newly_selected_variants_append_in_click_order_and_removal_keeps_the_remaining
         request
             .changes
             .iter()
-            .map(|item| item.after.as_ref().unwrap().shopify_variant_id.as_str())
+            .map(|item| item
+                .after
+                .as_ref()
+                .expect("variant change contains the fixture selection")
+                .shopify_variant_id
+                .as_str())
             .collect::<Vec<_>>(),
         ["100", "9", "2"]
     );
     assert_eq!(
-        request.changes[1].after.as_ref().unwrap().final_price,
+        request.changes[1]
+            .after
+            .as_ref()
+            .expect("variant change contains the fixture selection")
+            .final_price,
         "15.00"
     );
 }
@@ -136,36 +149,57 @@ fn a_save_sends_only_changed_memberships_and_preserves_exact_prices() {
     };
     for index in 0..250 {
         saved.insert("product".into(), index.to_string());
-        saved.get_mut(&index.to_string()).unwrap().final_price = "0.001".into();
+        saved
+            .get_mut(&index.to_string())
+            .expect("selected fixture variant")
+            .final_price = "0.001".into();
     }
     let mut selection = saved.clone();
     for index in 250..272 {
         selection.insert("clicker".into(), index.to_string());
-        selection.get_mut(&index.to_string()).unwrap().final_price = "0.001".into();
+        selection
+            .get_mut(&index.to_string())
+            .expect("selected fixture variant")
+            .final_price = "0.001".into();
     }
-    let request = selection.request(&saved).unwrap();
+    let request = selection.request(&saved).expect("valid selection changes");
     assert_eq!(selection.items.len(), 272);
     assert_eq!(request.changes.len(), 22);
     assert!(request.changes.iter().all(|change| {
-        change.before.is_none() && change.after.as_ref().unwrap().final_price == "0.001"
+        change.before.is_none()
+            && change
+                .after
+                .as_ref()
+                .is_some_and(|item| item.final_price == "0.001")
     }));
     selection.remove("11");
-    selection.get_mut("12").unwrap().final_price = "1.000".into();
-    let request = selection.request(&saved).unwrap();
+    selection
+        .get_mut("12")
+        .expect("selected fixture variant")
+        .final_price = "1.000".into();
+    let request = selection.request(&saved).expect("valid selection changes");
     assert_eq!(request.changes.len(), 24);
     assert_eq!(
-        request.changes[0].before.as_ref().unwrap().final_price,
+        request.changes[0]
+            .before
+            .as_ref()
+            .expect("variant change contains the fixture selection")
+            .final_price,
         "0.001"
     );
     assert_eq!(
-        request.changes[0].after.as_ref().unwrap().final_price,
+        request.changes[0]
+            .after
+            .as_ref()
+            .expect("variant change contains the fixture selection")
+            .final_price,
         "1.000"
     );
     assert_eq!(
         request.changes[23]
             .before
             .as_ref()
-            .unwrap()
+            .expect("variant change contains the fixture selection")
             .shopify_variant_id,
         "11"
     );
@@ -304,7 +338,7 @@ fn selected_display_updates_preserve_prices_and_legacy_omissions_but_clear_expli
             .changes[0]
             .after
             .as_ref()
-            .unwrap()
+            .expect("variant change contains the fixture selection")
             .final_price,
         "12.990"
     );
