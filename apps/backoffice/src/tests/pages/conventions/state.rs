@@ -6,7 +6,6 @@ fn exact_prices_remain_strings_and_search_never_discards_selected_items() {
     let mut selection = Selection::default();
     selection.insert("1".into(), "2".into());
     selection
-        .items
         .get_mut("2")
         .expect("valid fixture value")
         .final_price = "12.990".into();
@@ -46,6 +45,37 @@ fn loading_saved_memberships_is_atomic_and_sets_the_persisted_baseline() {
         "12.99"
     );
 }
+#[test]
+fn newly_selected_variants_append_in_click_order_and_removal_keeps_the_remaining_order() {
+    let mut selection = Selection {
+        loaded: true,
+        ..Default::default()
+    };
+    for id in ["100", "101", "9", "2"] {
+        selection.insert("product".into(), id.into());
+        selection
+            .get_mut(id)
+            .expect("selected fixture variant")
+            .final_price = "12.99".into();
+    }
+    selection.insert("product".into(), "9".into());
+    selection
+        .get_mut("9")
+        .expect("selected fixture variant")
+        .final_price = "15.00".into();
+    selection.remove("101");
+    let request = selection.request().expect("valid fixture selection");
+    assert_eq!(
+        request
+            .items
+            .iter()
+            .map(|item| item.shopify_variant_id.as_str())
+            .collect::<Vec<_>>(),
+        ["100", "9", "2"]
+    );
+    assert_eq!(request.items[1].final_price, "15.00");
+}
+
 #[test]
 fn metadata_patch_omits_logo_and_immutable_fields() {
     let mut form = Metadata {
@@ -90,13 +120,12 @@ fn replacement_enforces_the_membership_limit_and_preserves_exact_prices() {
     for index in 0..251 {
         selection.insert("product".into(), index.to_string());
         selection
-            .items
             .get_mut(&index.to_string())
             .expect("valid fixture value")
             .final_price = "0.001".into();
     }
     assert!(selection.request().is_err());
-    selection.items.remove("250");
+    selection.remove("250");
     let request = selection.request().expect("valid fixture value");
     assert_eq!(request.items.len(), 250);
     assert!(request.items.iter().all(|item| item.final_price == "0.001"));

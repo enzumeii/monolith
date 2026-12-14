@@ -104,7 +104,7 @@ pub(crate) async fn list_variants(
     per_page: u32,
 ) -> Result<ConventionVariantListResponse, AppError> {
     let convention = get(pool, id).await?;
-    let records = repositories::conventions::variants(pool, id).await?;
+    let records = repositories::conventions::backoffice_variants(pool, id).await?;
     let offset = u64::from(page - 1) * u64::from(per_page);
     let offset = usize::try_from(offset).unwrap_or(usize::MAX);
     let mut items = records

@@ -120,18 +120,17 @@ pub(crate) async fn variants<'e, E>(c: E, id: Uuid) -> Result<Vec<ConventionVari
 where
     E: sqlx::Executor<'e, Database = sqlx::Postgres>,
 {
-    Ok(sqlx::query_as(
-        "SELECT id, convention_id, shopify_product_id, shopify_variant_id,
-                final_price::text, product_title, variant_title, sku,
-                product_image_url, variant_image_url, inventory_policy,
-                created_at, updated_at
-         FROM convention_variants
-         WHERE convention_id = $1
-         ORDER BY created_at, id",
-    )
-    .bind(id)
-    .fetch_all(c)
-    .await?)
+    variants_in_order(c, id, false).await
+}
+
+pub(crate) async fn backoffice_variants<'e, E>(
+    c: E,
+    id: Uuid,
+) -> Result<Vec<ConventionVariant>, AppError>
+where
+    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
+{
+    variants_in_order(c, id, true).await
 }
 
 pub(crate) async fn replace(
@@ -152,16 +151,16 @@ pub(crate) async fn replace(
     .bind(ids)
     .execute(&mut *c)
     .await?;
-    for selected in items {
+    for (position, selected) in (1..).zip(items) {
         let item = &selected.input;
         let display = &selected.display;
         sqlx::query(
             "INSERT INTO convention_variants (
                  convention_id, shopify_product_id, shopify_variant_id, final_price,
                  product_title, variant_title, sku, product_image_url, variant_image_url,
-                 inventory_policy
+                 inventory_policy, selection_position
              )
-             VALUES ($1, $2, $3, $4::text::numeric, $5, $6, $7, $8, $9, $10)
+             VALUES ($1, $2, $3, $4::text::numeric, $5, $6, $7, $8, $9, $10, $11)
              ON CONFLICT (convention_id, shopify_variant_id) DO UPDATE
              SET shopify_product_id = EXCLUDED.shopify_product_id,
                  final_price = EXCLUDED.final_price,
@@ -171,6 +170,7 @@ pub(crate) async fn replace(
                  product_image_url = EXCLUDED.product_image_url,
                  variant_image_url = EXCLUDED.variant_image_url,
                  inventory_policy = EXCLUDED.inventory_policy,
+                 selection_position = EXCLUDED.selection_position,
                  updated_at = CASE
                      WHEN convention_variants.final_price IS DISTINCT FROM EXCLUDED.final_price
                        OR convention_variants.shopify_product_id IS DISTINCT FROM EXCLUDED.shopify_product_id
@@ -197,10 +197,11 @@ pub(crate) async fn replace(
             domain::dto::CatalogueInventoryPolicy::Deny => "DENY",
             domain::dto::CatalogueInventoryPolicy::Continue => "CONTINUE",
         }))
+        .bind(position)
         .execute(&mut *c)
         .await?;
     }
-    variants(c, id).await
+    backoffice_variants(c, id).await
 }
 
 pub(crate) async fn public_directory(
@@ -251,4 +252,27 @@ fn conflict(error: sqlx::Error) -> AppError {
         .with_source(error);
     }
     error.into()
+}
+
+async fn variants_in_order<'e, E>(
+    c: E,
+    id: Uuid,
+    selection_order: bool,
+) -> Result<Vec<ConventionVariant>, AppError>
+where
+    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
+{
+    Ok(sqlx::query_as(
+        "SELECT id, convention_id, shopify_product_id, shopify_variant_id,
+                final_price::text, product_title, variant_title, sku,
+                product_image_url, variant_image_url, inventory_policy,
+                created_at, updated_at
+         FROM convention_variants
+         WHERE convention_id = $1
+         ORDER BY CASE WHEN $2 THEN selection_position END NULLS LAST, created_at, id",
+    )
+    .bind(id)
+    .bind(selection_order)
+    .fetch_all(c)
+    .await?)
 }

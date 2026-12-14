@@ -181,7 +181,7 @@ pub fn convention_slug(name: &str) -> String {
 }
 #[derive(Clone, Default, PartialEq)]
 pub struct Selection {
-    pub items: BTreeMap<String, ConventionVariantInput>,
+    pub items: Vec<ConventionVariantInput>,
     pub loaded: bool,
 }
 impl Selection {
@@ -190,27 +190,35 @@ impl Selection {
             loaded: true,
             items: items
                 .into_iter()
-                .map(|item| {
-                    (
-                        item.shopify_variant_id.clone(),
-                        ConventionVariantInput {
-                            shopify_product_id: item.shopify_product_id.clone(),
-                            shopify_variant_id: item.shopify_variant_id.clone(),
-                            final_price: item.final_price.clone(),
-                        },
-                    )
+                .map(|item| ConventionVariantInput {
+                    shopify_product_id: item.shopify_product_id.clone(),
+                    shopify_variant_id: item.shopify_variant_id.clone(),
+                    final_price: item.final_price.clone(),
                 })
                 .collect(),
         }
     }
-    pub fn insert(&mut self, product: String, variant: String) {
+    pub fn contains(&self, variant: &str) -> bool {
         self.items
-            .entry(variant.clone())
-            .or_insert(ConventionVariantInput {
+            .iter()
+            .any(|item| item.shopify_variant_id == variant)
+    }
+    pub fn get_mut(&mut self, variant: &str) -> Option<&mut ConventionVariantInput> {
+        self.items
+            .iter_mut()
+            .find(|item| item.shopify_variant_id == variant)
+    }
+    pub fn insert(&mut self, product: String, variant: String) {
+        if !self.contains(&variant) {
+            self.items.push(ConventionVariantInput {
                 shopify_product_id: product,
                 shopify_variant_id: variant,
                 final_price: String::new(),
             });
+        }
+    }
+    pub fn remove(&mut self, variant: &str) {
+        self.items.retain(|item| item.shopify_variant_id != variant);
     }
     pub fn request(&self) -> Result<ReplaceConventionVariants, String> {
         if !self.loaded {
@@ -221,13 +229,13 @@ impl Selection {
         }
         if self
             .items
-            .values()
+            .iter()
             .any(|item| !positive_decimal(&item.final_price))
         {
             return Err("Enter a positive decimal price for every selected variant".into());
         }
         Ok(ReplaceConventionVariants {
-            items: self.items.values().cloned().collect(),
+            items: self.items.clone(),
         })
     }
 }

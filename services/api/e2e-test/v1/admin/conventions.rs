@@ -104,6 +104,73 @@ async fn conventions_alternative_payment_is_opt_in_and_can_be_removed() {
 }
 
 #[tokio::test]
+async fn conventions_variant_selection_order_survives_save_and_paginated_reload() {
+    let f = fixture().await;
+    let (c, upstream) =
+        client_with_upstream_script(vec![remote(9), remote(2), remote(9), remote(9)], "http").await;
+    let created = create(&c, &f, input(f.prefix())).await;
+    let id = uuid::Uuid::parse_str(created["id"].as_str().unwrap()).unwrap();
+    let path = format!("{URI}/{id}/variants");
+    sqlx::query(
+        "INSERT INTO convention_variants (
+             convention_id, shopify_product_id, shopify_variant_id, final_price, selection_position
+         )
+         SELECT $1, 'gid://shopify/Product/1', 'gid://shopify/ProductVariant/' || (1000 + position),
+                12.99, position
+         FROM generate_series(1, 101) AS existing(position)",
+    )
+    .bind(id)
+    .execute(&f.pool())
+    .await
+    .unwrap();
+
+    let mut items: Vec<_> = (1001..=1101).map(|number| item(number, "12.99")).collect();
+    items.extend([item(9, "12.99"), item(2, "12.99")]);
+    let saved = mutate(&c, &f, "PUT", &path, json!({ "items": items }), 200).await;
+    let saved_items = saved["items"].as_array().unwrap();
+    assert_eq!(saved_items.len(), 103);
+    for (actual, expected) in saved_items.iter().zip(&items) {
+        assert_eq!(actual["shopify_variant_id"], expected["shopify_variant_id"]);
+    }
+    for (page, expected) in [(1, &saved_items[..100]), (2, &saved_items[100..])] {
+        let response = c
+            .send(authed(
+                "GET",
+                &format!("{path}?page={page}&per_page=100"),
+                f.root_id(),
+                AdminRole::Admin,
+            ))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200);
+        let reloaded = body_json(response).await;
+        assert_eq!(reloaded["has_next"], page == 1);
+        assert_eq!(reloaded["items"], json!(expected));
+    }
+
+    items[101] = item(9, "15");
+    let updated = mutate(&c, &f, "PUT", &path, json!({ "items": items }), 200).await;
+    assert_eq!(
+        updated["items"][101]["shopify_variant_id"],
+        item(9, "15")["shopify_variant_id"]
+    );
+    assert_eq!(updated["items"][101]["final_price"], "15.00");
+    let readded = items.remove(101);
+    mutate(&c, &f, "PUT", &path, json!({ "items": items }), 200).await;
+    items.push(readded);
+    let updated = mutate(&c, &f, "PUT", &path, json!({ "items": items }), 200).await;
+    assert_eq!(
+        updated["items"][101]["shopify_variant_id"],
+        item(2, "12.99")["shopify_variant_id"]
+    );
+    assert_eq!(
+        updated["items"][102]["shopify_variant_id"],
+        item(9, "15")["shopify_variant_id"]
+    );
+    assert_eq!(upstream.requests().len(), 4);
+}
+
+#[tokio::test]
 async fn conventions_lifecycle_exact_prices_replacement_and_cascade() {
     let f = fixture().await;
     let (c, upstream) =

@@ -178,7 +178,7 @@ pub fn SelectionEditor(
     let current = selection();
     let rows: Vec<_> = current
         .items
-        .values()
+        .iter()
         .map(|row| {
             (
                 row.clone(),
@@ -215,13 +215,13 @@ pub fn SelectionEditor(
                         }
                         td { label { class: "convention-label", r#for: "variant-price-{row.shopify_variant_id}", "Final price ({currency})" }
                             input { id: "variant-price-{row.shopify_variant_id}", r#type: "text", inputmode: "decimal", value: row.final_price.clone(), disabled: !current.loaded || saving.read().pending(),
-                                oninput: { let variant_id = row.shopify_variant_id.clone(); move |event| { if let Some(item) = selection.write().items.get_mut(&variant_id) { item.final_price = event.value(); } save_notice.set(None); } }
+                                oninput: { let variant_id = row.shopify_variant_id.clone(); move |event| { if let Some(item) = selection.write().get_mut(&variant_id) { item.final_price = event.value(); } save_notice.set(None); } }
                             }
                             if let Some((amount, currency)) = &detail.source_price {
                                 small { class: "hint convention-source-price", "Source price: {amount} {currency}" }
                             }
                         }
-                        td { button { r#type: "button", class: "ghost", disabled: !current.loaded || saving.read().pending(), onclick: { let variant_id = row.shopify_variant_id.clone(); move |_| { selection.write().items.remove(&variant_id); details.write().remove(&variant_id); save_notice.set(None); } }, "Remove" } }
+                        td { button { r#type: "button", class: "ghost", disabled: !current.loaded || saving.read().pending(), onclick: { let variant_id = row.shopify_variant_id.clone(); move |_| { selection.write().remove(&variant_id); details.write().remove(&variant_id); save_notice.set(None); } }, "Remove" } }
                     } } }
             }
             if enabled && current.items.is_empty() { p { class: "error", "Disable preorders and save metadata before clearing all selected variants." } }
@@ -277,14 +277,14 @@ pub fn SelectionEditor(
                                     span { class: "convention-label", "Source price" }
                                     p { class: "convention-value", "{source.price} {source.currency}" }
                                 }
-                                td { button { id: "select-catalogue-variant-{source.id}", r#type: "button", class: "primary", disabled: !current.loaded || memberships.pending() || saving.read().pending() || !source.eligible || current.items.contains_key(&source.id) || current.items.len() >= 250,
+                                td { button { id: "select-catalogue-variant-{source.id}", r#type: "button", class: "primary", disabled: !current.loaded || memberships.pending() || saving.read().pending() || !source.eligible || current.contains(&source.id) || current.items.len() >= 250,
                                     onclick: move |_| {
-                                        if !selection.read().loaded || saving.read().pending() || !source.eligible || selection.read().items.contains_key(&source.id) || selection.read().items.len() >= 250 { return; }
+                                        if !selection.read().loaded || saving.read().pending() || !source.eligible || selection.read().contains(&source.id) || selection.read().items.len() >= 250 { return; }
                                         details.write().insert(source.id.clone(), VariantDetails {
                                             product_title: Some(source.product_title.clone()), variant_title: Some(source.title.clone()), sku: source.sku.clone(), variant_image: source.image.clone(), source_price: Some((source.price.clone(), source.currency.clone())),
                                         }); selection.write().insert(source.product_id.clone(), source.id.clone()); save_notice.set(None);
                                     },
-                                    if current.items.contains_key(&source.id) { "Already selected" } else { "Select variant" }
+                                    if current.contains(&source.id) { "Already selected" } else { "Select variant" }
                                 } }
                             } } }
                     }

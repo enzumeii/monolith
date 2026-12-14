@@ -40,6 +40,7 @@ async fn exercise_migrations(upgrade: bool) {
             .await
             .unwrap();
         insert_legacy_checkouts(&mut transaction).await;
+        insert_legacy_variants(&mut transaction).await;
         migrator
             .run_to(20_261_024_010_000, &mut *transaction)
             .await
@@ -67,11 +68,13 @@ async fn exercise_migrations(upgrade: bool) {
             20_261_024_000_000,
             20_261_024_010_000,
             20_261_025_010_000,
+            20_261_214_120_500,
         ]
     );
     if upgrade {
         assert_legacy_checkouts(&mut transaction).await;
         assert_checkout_constraints(&mut transaction).await;
+        assert_legacy_variant_positions(&mut transaction).await;
     }
     let index: String = sqlx::query_scalar(
         "SELECT indexdef
@@ -206,4 +209,49 @@ async fn assert_checkout_constraints(connection: &mut PgConnection) {
     .execute(connection)
     .await
     .unwrap();
+}
+
+async fn insert_legacy_variants(connection: &mut PgConnection) {
+    sqlx::query(
+        "WITH convention AS (
+             INSERT INTO conventions (
+                 slug, name, country_code, event_starts_on, event_ends_on,
+                 description_markdown, currency_code, payment_methods
+             )
+             VALUES ('variant-order-migration', 'Variant order', 'TH', DATE '2026-12-14',
+                     DATE '2026-12-14', 'Legacy order', 'THB', ARRAY['stripe'])
+             RETURNING id
+         )
+         INSERT INTO convention_variants (
+             convention_id, shopify_product_id, shopify_variant_id, final_price
+         )
+         SELECT convention.id, 'gid://shopify/Product/1', 'gid://shopify/ProductVariant/' || number,
+                12.99
+         FROM convention
+         CROSS JOIN (VALUES ('2'), ('9'), ('100')) AS fixture(number)",
+    )
+    .execute(connection)
+    .await
+    .unwrap();
+}
+
+async fn assert_legacy_variant_positions(connection: &mut PgConnection) {
+    let rows: Vec<(String, i32)> = sqlx::query_as(
+        "SELECT variant.shopify_variant_id, variant.selection_position
+         FROM convention_variants AS variant
+         JOIN conventions AS convention ON convention.id = variant.convention_id
+         WHERE convention.slug = 'variant-order-migration'
+         ORDER BY variant.selection_position",
+    )
+    .fetch_all(connection)
+    .await
+    .unwrap();
+    assert_eq!(
+        rows,
+        [
+            ("gid://shopify/ProductVariant/100".into(), 1),
+            ("gid://shopify/ProductVariant/2".into(), 2),
+            ("gid://shopify/ProductVariant/9".into(), 3),
+        ]
+    );
 }
