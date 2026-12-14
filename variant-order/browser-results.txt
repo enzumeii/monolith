@@ -1,0 +1,2 @@
+PASS 101 existing rows, selected 9 then 2, new rows stayed last before saving, after saving, and after reloading pages 1 and 2.
+PASS removed 9, saved, re-added 9, saved and reloaded. 9 moved below 2 and the edited price was preserved.

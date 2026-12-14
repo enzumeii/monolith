@@ -1,0 +1,11 @@
+Chromium 158.0.8127.108 routes: [ 'http://localhost:8084', 'http://localhost:8085' ]
+PASS backoffice-catalogue-product matches image, fits viewport, stays open inside, closes outside
+PASS backoffice-catalogue-variant matches image, fits viewport, stays open inside, closes outside
+PASS backoffice-selected-variant matches image, fits viewport, stays open inside, closes outside
+PASS customer-catalogue-product matches image, fits viewport, stays open inside, closes outside
+PASS customer keyboard, Escape and focus restoration
+PASS customer-detail-product matches image, fits viewport, stays open inside, closes outside
+PASS customer-detail-variant matches image, fits viewport, stays open inside, closes outside
+PASS customer-cart-variant matches image, fits viewport, stays open inside, closes outside
+PASS customer-mobile-variant matches image, fits viewport, stays open inside, closes outside
+PASS both apps; nested backoffice picker, customer navigation, and missing-image cases

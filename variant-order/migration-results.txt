@@ -1,0 +1,15 @@
+BEGIN
+CREATE TABLE
+INSERT 0 4
+ALTER TABLE
+UPDATE 4
+DO
+ convention_id |        shopify_variant_id        | selection_position
+---------------+----------------------------------+--------------------
+             1 | gid://shopify/ProductVariant/100 |                  1
+             1 | gid://shopify/ProductVariant/2   |                  2
+             1 | gid://shopify/ProductVariant/9   |                  3
+             2 | gid://shopify/ProductVariant/7   |                  1
+(4 rows)
+
+ROLLBACK
