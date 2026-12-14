@@ -215,7 +215,8 @@ mod mounted {
             assert_eq!(search, r#"product_type:"Shirts" AND title:"Fox""#);
         }
         for request in &requests[3..] {
-            assert!(request.ends_with(r#"{"items":[{"shopify_product_id":"1","shopify_variant_id":"2","final_price":"12.990"}]}"#));
+            assert!(request.starts_with("PATCH "));
+            assert!(request.ends_with(r#"{"changes":[{"before":null,"after":{"shopify_product_id":"1","shopify_variant_id":"2","final_price":"12.990"}}]}"#));
         }
     }
     #[tokio::test]
@@ -323,7 +324,7 @@ mod mounted {
         assert_catalogue_requests(&requests);
     }
     #[tokio::test]
-    async fn enriched_put_explicit_null_removes_stale_details_without_dirtying_price() {
+    async fn enriched_patch_explicit_null_removes_stale_details_without_dirtying_price() {
         let initial = page(&saved(
             r#", "product_title":"Fox shirt", "variant_title":"Blue / M", "sku":"OLD-SKU", "variant_image":{"url":"https://cdn.test/old.png"}, "available_quantity":5"#,
         ));

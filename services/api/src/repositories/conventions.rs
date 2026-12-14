@@ -120,7 +120,7 @@ pub(crate) async fn variants<'e, E>(c: E, id: Uuid) -> Result<Vec<ConventionVari
 where
     E: sqlx::Executor<'e, Database = sqlx::Postgres>,
 {
-    variants_in_order(c, id, false).await
+    variants_in_order(c, id, false, None, 0, None).await
 }
 
 pub(crate) async fn backoffice_variants<'e, E>(
@@ -130,7 +130,35 @@ pub(crate) async fn backoffice_variants<'e, E>(
 where
     E: sqlx::Executor<'e, Database = sqlx::Postgres>,
 {
-    variants_in_order(c, id, true).await
+    variants_in_order(c, id, true, None, 0, None).await
+}
+
+pub(crate) async fn variant_page(
+    pool: &PgPool,
+    id: Uuid,
+    page: u32,
+    per_page: u32,
+) -> Result<Vec<ConventionVariant>, AppError> {
+    variants_in_order(
+        pool,
+        id,
+        true,
+        Some(i64::from(per_page) + 1),
+        i64::from(page - 1) * i64::from(per_page),
+        None,
+    )
+    .await
+}
+
+pub(crate) async fn variant_subset<'e, E>(
+    c: E,
+    id: Uuid,
+    ids: &[&str],
+) -> Result<Vec<ConventionVariant>, AppError>
+where
+    E: sqlx::Executor<'e, Database = sqlx::Postgres>,
+{
+    variants_in_order(c, id, true, None, 0, Some(ids)).await
 }
 
 pub(crate) async fn replace(
@@ -152,56 +180,87 @@ pub(crate) async fn replace(
     .execute(&mut *c)
     .await?;
     for (position, selected) in (1..).zip(items) {
-        let item = &selected.input;
-        let display = &selected.display;
+        upsert(c, id, selected, Some(position)).await?;
+    }
+    backoffice_variants(c, id).await
+}
+
+pub(crate) async fn apply_variant_changes(
+    c: &mut PgConnection,
+    id: Uuid,
+    removals: &[&str],
+    writes: &[(bool, SelectedVariant)],
+) -> Result<Vec<ConventionVariant>, AppError> {
+    if !removals.is_empty() {
         sqlx::query(
-            "INSERT INTO convention_variants (
-                 convention_id, shopify_product_id, shopify_variant_id, final_price,
-                 product_title, variant_title, sku, product_image_url, variant_image_url,
-                 inventory_policy, selection_position
-             )
-             VALUES ($1, $2, $3, $4::text::numeric, $5, $6, $7, $8, $9, $10, $11)
-             ON CONFLICT (convention_id, shopify_variant_id) DO UPDATE
-             SET shopify_product_id = EXCLUDED.shopify_product_id,
-                 final_price = EXCLUDED.final_price,
-                 product_title = EXCLUDED.product_title,
-                 variant_title = EXCLUDED.variant_title,
-                 sku = EXCLUDED.sku,
-                 product_image_url = EXCLUDED.product_image_url,
-                 variant_image_url = EXCLUDED.variant_image_url,
-                 inventory_policy = EXCLUDED.inventory_policy,
-                 selection_position = EXCLUDED.selection_position,
-                 updated_at = CASE
-                     WHEN convention_variants.final_price IS DISTINCT FROM EXCLUDED.final_price
-                       OR convention_variants.shopify_product_id IS DISTINCT FROM EXCLUDED.shopify_product_id
-                       OR (convention_variants.product_title, convention_variants.variant_title,
-                           convention_variants.sku, convention_variants.product_image_url,
-                           convention_variants.variant_image_url, convention_variants.inventory_policy)
-                          IS DISTINCT FROM
-                          (EXCLUDED.product_title, EXCLUDED.variant_title, EXCLUDED.sku,
-                           EXCLUDED.product_image_url, EXCLUDED.variant_image_url, EXCLUDED.inventory_policy)
-                     THEN GREATEST(CURRENT_TIMESTAMP, convention_variants.updated_at + INTERVAL '1 microsecond')
-                     ELSE convention_variants.updated_at
-                 END",
+            "DELETE FROM convention_variants
+             WHERE convention_id = $1
+               AND shopify_variant_id = ANY($2)",
         )
         .bind(id)
-        .bind(&item.shopify_product_id)
-        .bind(&item.shopify_variant_id)
-        .bind(&item.final_price)
-        .bind(&display.product_title)
-        .bind(&display.variant_title)
-        .bind(&display.sku)
-        .bind(display.product_image.as_ref().map(|image| &image.url))
-        .bind(display.variant_image.as_ref().map(|image| &image.url))
-        .bind(display.inventory_policy.map(|policy| match policy {
-            domain::dto::CatalogueInventoryPolicy::Deny => "DENY",
-            domain::dto::CatalogueInventoryPolicy::Continue => "CONTINUE",
-        }))
-        .bind(position)
+        .bind(removals)
         .execute(&mut *c)
         .await?;
     }
-    backoffice_variants(c, id).await
+    let mut last_position: i32 = if writes.iter().any(|(is_new, _)| *is_new) {
+        sqlx::query_scalar(
+            "WITH ranked AS (
+                 SELECT id,
+                        MAX(selection_position) OVER () AS last_position,
+                        ROW_NUMBER() OVER (PARTITION BY selection_position IS NULL ORDER BY created_at, id) AS rank
+                 FROM convention_variants
+                 WHERE convention_id = $1
+             ), positioned AS (
+                 UPDATE convention_variants AS variant
+                 SET selection_position = COALESCE(ranked.last_position, 0) + ranked.rank
+                 FROM ranked
+                 WHERE variant.id = ranked.id
+                   AND variant.selection_position IS NULL
+                 RETURNING variant.selection_position
+             )
+             SELECT GREATEST(
+                 COALESCE((SELECT MAX(selection_position) FROM positioned), 0),
+                 COALESCE((SELECT MAX(last_position) FROM ranked), 0)
+             )",
+        )
+        .bind(id)
+        .fetch_one(&mut *c)
+        .await?
+    } else {
+        0
+    };
+    for (is_new, selected) in writes {
+        let position = if *is_new {
+            last_position = last_position.checked_add(1).ok_or_else(|| {
+                AppError::new(
+                    axum::http::StatusCode::CONFLICT,
+                    "Convention selection order is exhausted",
+                )
+            })?;
+            Some(last_position)
+        } else {
+            None
+        };
+        upsert(c, id, selected, position).await?;
+    }
+    let written_ids: Vec<_> = writes
+        .iter()
+        .map(|(_, row)| row.input.shopify_variant_id.as_str())
+        .collect();
+    variant_subset(c, id, &written_ids).await
+}
+
+pub(crate) async fn has_variants(c: &mut PgConnection, id: Uuid) -> Result<bool, AppError> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1
+             FROM convention_variants
+             WHERE convention_id = $1
+         )",
+    )
+    .bind(id)
+    .fetch_one(c)
+    .await?)
 }
 
 pub(crate) async fn public_directory(
@@ -254,10 +313,70 @@ fn conflict(error: sqlx::Error) -> AppError {
     error.into()
 }
 
+async fn upsert(
+    c: &mut PgConnection,
+    id: Uuid,
+    selected: &SelectedVariant,
+    position: Option<i32>,
+) -> Result<(), AppError> {
+    let item = &selected.input;
+    let display = &selected.display;
+    sqlx::query(
+        "INSERT INTO convention_variants (
+             convention_id, shopify_product_id, shopify_variant_id, final_price,
+             product_title, variant_title, sku, product_image_url, variant_image_url,
+             inventory_policy, selection_position
+         )
+         VALUES ($1, $2, $3, $4::text::numeric, $5, $6, $7, $8, $9, $10, $11)
+         ON CONFLICT (convention_id, shopify_variant_id) DO UPDATE
+         SET shopify_product_id = EXCLUDED.shopify_product_id,
+             final_price = EXCLUDED.final_price,
+             product_title = EXCLUDED.product_title,
+             variant_title = EXCLUDED.variant_title,
+             sku = EXCLUDED.sku,
+             product_image_url = EXCLUDED.product_image_url,
+             variant_image_url = EXCLUDED.variant_image_url,
+             inventory_policy = EXCLUDED.inventory_policy,
+             selection_position = COALESCE(EXCLUDED.selection_position, convention_variants.selection_position),
+             updated_at = CASE
+                 WHEN convention_variants.final_price IS DISTINCT FROM EXCLUDED.final_price
+                   OR convention_variants.shopify_product_id IS DISTINCT FROM EXCLUDED.shopify_product_id
+                   OR (convention_variants.product_title, convention_variants.variant_title,
+                       convention_variants.sku, convention_variants.product_image_url,
+                       convention_variants.variant_image_url, convention_variants.inventory_policy)
+                      IS DISTINCT FROM
+                      (EXCLUDED.product_title, EXCLUDED.variant_title, EXCLUDED.sku,
+                       EXCLUDED.product_image_url, EXCLUDED.variant_image_url, EXCLUDED.inventory_policy)
+                 THEN GREATEST(CURRENT_TIMESTAMP, convention_variants.updated_at + INTERVAL '1 microsecond')
+                 ELSE convention_variants.updated_at
+             END",
+    )
+    .bind(id)
+    .bind(&item.shopify_product_id)
+    .bind(&item.shopify_variant_id)
+    .bind(&item.final_price)
+    .bind(&display.product_title)
+    .bind(&display.variant_title)
+    .bind(&display.sku)
+    .bind(display.product_image.as_ref().map(|image| &image.url))
+    .bind(display.variant_image.as_ref().map(|image| &image.url))
+    .bind(display.inventory_policy.map(|policy| match policy {
+        domain::dto::CatalogueInventoryPolicy::Deny => "DENY",
+        domain::dto::CatalogueInventoryPolicy::Continue => "CONTINUE",
+    }))
+    .bind(position)
+    .execute(&mut *c)
+    .await?;
+    Ok(())
+}
+
 async fn variants_in_order<'e, E>(
     c: E,
     id: Uuid,
     selection_order: bool,
+    limit: Option<i64>,
+    offset: i64,
+    ids: Option<&[&str]>,
 ) -> Result<Vec<ConventionVariant>, AppError>
 where
     E: sqlx::Executor<'e, Database = sqlx::Postgres>,
@@ -269,10 +388,15 @@ where
                 created_at, updated_at
          FROM convention_variants
          WHERE convention_id = $1
-         ORDER BY CASE WHEN $2 THEN selection_position END NULLS LAST, created_at, id",
+           AND ($5::text[] IS NULL OR shopify_variant_id = ANY($5))
+         ORDER BY CASE WHEN $2 THEN selection_position END NULLS LAST, created_at, id
+         LIMIT $3 OFFSET $4",
     )
     .bind(id)
     .bind(selection_order)
+    .bind(limit)
+    .bind(offset)
+    .bind(ids)
     .fetch_all(c)
     .await?)
 }

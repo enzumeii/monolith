@@ -1,7 +1,9 @@
 #![cfg(not(target_arch = "wasm32"))]
 use super::*;
 use crate::api::tests::{metadata_response, metadata_responses};
-use domain::dto::{ConventionPaymentMethod, ConventionVariantInput, PatchField};
+use domain::dto::{
+    ConventionPaymentMethod, ConventionVariantChange, ConventionVariantInput, PatchField,
+};
 
 const ID: &str = "da41d46b-f1ca-4a76-a774-62c269d28731";
 const RECORD: &str = r##"{"id":"da41d46b-f1ca-4a76-a774-62c269d28731","slug":"event","name":"Event","logo_preview_url":null,"country_code":"TH","event_starts_on":"2026-11-01","event_ends_on":"2026-11-02","description_markdown":"# Event","preorder_enabled":false,"currency_code":"THB","payment_methods":["stripe"],"created_at":"2026-10-01T00:00:00Z","updated_at":"2026-10-01T00:00:00Z"}"##;
@@ -108,13 +110,16 @@ async fn crud_options_logo_and_exact_price_requests_use_the_existing_cookie_tran
     let (result, request) = metadata_response(
         200,
         r#"{"items":[]}"#,
-        replace_variants(
+        patch_variants(
             ID,
-            ReplaceConventionVariants {
-                items: vec![ConventionVariantInput {
-                    shopify_product_id: "1".into(),
-                    shopify_variant_id: "2".into(),
-                    final_price: "12.990".into(),
+            PatchConventionVariants {
+                changes: vec![ConventionVariantChange {
+                    before: None,
+                    after: Some(ConventionVariantInput {
+                        shopify_product_id: "1".into(),
+                        shopify_variant_id: "2".into(),
+                        final_price: "12.990".into(),
+                    }),
                 }],
             },
         ),
@@ -222,14 +227,17 @@ async fn selected_variants_decode_enrichment_and_presence_on_get_and_put_without
     assert!(
         matches!(&rows[0].variant_image, PatchField::Set(image) if image.url == "https://cdn.test/blue.png")
     );
-    let input = ReplaceConventionVariants {
-        items: vec![ConventionVariantInput {
-            shopify_product_id: "1".into(),
-            shopify_variant_id: "2".into(),
-            final_price: "12.990".into(),
+    let input = PatchConventionVariants {
+        changes: vec![ConventionVariantChange {
+            before: None,
+            after: Some(ConventionVariantInput {
+                shopify_product_id: "1".into(),
+                shopify_variant_id: "2".into(),
+                final_price: "12.990".into(),
+            }),
         }],
     };
-    let (result, request) = metadata_response(200, &put, replace_variants(ID, input)).await;
+    let (result, request) = metadata_response(200, &put, patch_variants(ID, input)).await;
     let saved = result.expect("valid fixture value").items.remove(0);
     assert_eq!(saved.product_title, PatchField::Set("Fox shirt".into()));
     assert_eq!(saved.variant_title, PatchField::Set("Blue / M".into()));
@@ -250,7 +258,7 @@ async fn selected_variants_decode_enrichment_and_presence_on_get_and_put_without
     } = &saved;
     assert!(available_quantity.is_missing());
     assert!(request.ends_with(
-        r#"{"items":[{"shopify_product_id":"1","shopify_variant_id":"2","final_price":"12.990"}]}"#
+        r#"{"changes":[{"before":null,"after":{"shopify_product_id":"1","shopify_variant_id":"2","final_price":"12.990"}}]}"#
     ));
     let legacy = format!(
         r#"{{"items":[{}],"page":1,"per_page":100,"has_next":false}}"#,

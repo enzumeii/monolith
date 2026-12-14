@@ -15,8 +15,8 @@ use crate::{
 };
 use axum::http::StatusCode;
 use domain::dto::{
-    ConventionDTO, ConventionListResponse, ConventionPaymentMethod, ConventionVariantInput,
-    ConventionVariantListResponse, ConventionVariantsResponse, PatchField,
+    ConventionDTO, ConventionListResponse, ConventionPaymentMethod, ConventionVariantChange,
+    ConventionVariantInput, ConventionVariantListResponse, ConventionVariantsResponse, PatchField,
 };
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -104,13 +104,9 @@ pub(crate) async fn list_variants(
     per_page: u32,
 ) -> Result<ConventionVariantListResponse, AppError> {
     let convention = get(pool, id).await?;
-    let records = repositories::conventions::backoffice_variants(pool, id).await?;
-    let offset = u64::from(page - 1) * u64::from(per_page);
-    let offset = usize::try_from(offset).unwrap_or(usize::MAX);
+    let records = repositories::conventions::variant_page(pool, id, page, per_page).await?;
     let mut items = records
         .into_iter()
-        .skip(offset)
-        .take(per_page as usize + 1)
         .map(|record| variant_response(record, &convention.currency_code))
         .collect::<Result<Vec<_>, _>>()?;
     let has_next = items.len() > per_page as usize;
@@ -149,6 +145,83 @@ pub(crate) async fn replace_variants(
         validate_selection(shopify?, &prepared.checks).await?
     };
     finish_save(pool, prepared, validated).await
+}
+
+pub(crate) async fn patch_variants(
+    pool: &PgPool,
+    shopify: Result<&ShopifyClient, AppError>,
+    id: Uuid,
+    changes: Vec<ConventionVariantChange>,
+) -> Result<ConventionVariantsResponse, AppError> {
+    let observed = get(pool, id).await?;
+    let ids: Vec<_> = changes
+        .iter()
+        .filter_map(|change| {
+            change
+                .before
+                .as_ref()
+                .or(change.after.as_ref())
+                .map(|item| item.shopify_variant_id.as_str())
+        })
+        .collect();
+    let existing = repositories::conventions::variant_subset(pool, id, &ids).await?;
+    check_variant_edits(&changes, &existing, &observed.currency_code)?;
+    let changes_with_writes: Vec<_> = changes
+        .iter()
+        .filter_map(|change| change.after.clone())
+        .collect();
+    let checked = prices(
+        &changes_with_writes,
+        &observed.currency_code,
+        &observed.methods()?,
+    )?;
+    let validated = if checked.is_empty() {
+        Vec::new()
+    } else {
+        validate_selection(shopify?, &checked).await?
+    };
+    let writes: Vec<_> = changes
+        .iter()
+        .filter(|change| change.after.is_some())
+        .map(|change| change.before.is_none())
+        .zip(validated)
+        .collect();
+    let removals: Vec<_> = changes
+        .iter()
+        .filter(|change| change.after.is_none())
+        .filter_map(|change| {
+            change
+                .before
+                .as_ref()
+                .map(|item| item.shopify_variant_id.as_str())
+        })
+        .collect();
+    let mut tx = pool.begin().await?;
+    let current = repositories::conventions::lock(&mut tx, id)
+        .await?
+        .ok_or_else(missing)?;
+    if current.currency_code != observed.currency_code
+        || current.payment_methods != observed.payment_methods
+    {
+        return Err(conflict(
+            "Convention payment methods changed during validation; retry",
+        ));
+    }
+    let existing = repositories::conventions::variant_subset(&mut *tx, id, &ids).await?;
+    check_variant_edits(&changes, &existing, &current.currency_code)?;
+    let records =
+        repositories::conventions::apply_variant_changes(&mut tx, id, &removals, &writes).await?;
+    if current.preorder_enabled && !repositories::conventions::has_variants(&mut tx, id).await? {
+        return Err(conflict(
+            "Disable preorders before clearing selected variants",
+        ));
+    }
+    let items = records
+        .into_iter()
+        .map(|record| variant_response(record, &current.currency_code))
+        .collect::<Result<_, _>>()?;
+    tx.commit().await?;
+    Ok(ConventionVariantsResponse { items })
 }
 
 pub(crate) async fn delete(pool: &PgPool, id: Uuid) -> Result<(), AppError> {
@@ -264,6 +337,33 @@ async fn prepare_save(
         checks,
     })
 }
+fn check_variant_edits(
+    changes: &[ConventionVariantChange],
+    existing: &[ConventionVariant],
+    currency: &str,
+) -> Result<(), AppError> {
+    for change in changes {
+        let Some(target) = change.before.as_ref().or(change.after.as_ref()) else {
+            continue;
+        };
+        let saved = existing
+            .iter()
+            .find(|item| item.shopify_variant_id == target.shopify_variant_id);
+        let saved = saved
+            .map(|row| {
+                let mut input = row.input();
+                input.final_price = money::canonical(&input.final_price, currency)
+                    .map_err(|error| AppError::from(anyhow::Error::new(error)))?;
+                Ok::<_, AppError>(input)
+            })
+            .transpose()?;
+        if saved.as_ref() != change.before.as_ref() {
+            return Err(conflict("Selected variants changed; reload and retry"));
+        }
+    }
+    Ok(())
+}
+
 async fn validate_selection(
     client: &ShopifyClient,
     items: &[ConventionVariantInput],

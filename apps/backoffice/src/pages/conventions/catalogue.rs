@@ -11,6 +11,8 @@ use dioxus::prelude::*;
 use domain::dto::{CatalogueQuery, CatalogueResponse};
 use std::collections::BTreeMap;
 
+const SELECTED_PAGE_SIZE: usize = 25;
+
 #[derive(Clone, Default, PartialEq)]
 struct BrowseQuery {
     location: String,
@@ -106,6 +108,7 @@ pub fn SelectionEditor(
     let mut saved = use_signal(Selection::default);
     let mut details = use_signal(BTreeMap::<String, VariantDetails>::new);
     let mut retry = use_signal(|| 0_u64);
+    let mut selected_page = use_signal(|| 0_usize);
     let load_id = id.clone();
     let memberships = use_resource(move || {
         let _ = retry();
@@ -176,9 +179,16 @@ pub fn SelectionEditor(
         .and_then(|(_, result)| result.as_ref().err())
         .map(ToString::to_string);
     let current = selection();
+    let max_page = current.items.len().saturating_sub(1) / SELECTED_PAGE_SIZE;
+    let selected_index = selected_page().min(max_page);
+    let shown_page = selected_index + 1;
+    let page_count = max_page + 1;
+    let variant_count = current.items.len();
     let rows: Vec<_> = current
         .items
         .iter()
+        .skip(selected_index * SELECTED_PAGE_SIZE)
+        .take(SELECTED_PAGE_SIZE)
         .map(|row| {
             (
                 row.clone(),
@@ -224,16 +234,37 @@ pub fn SelectionEditor(
                         td { button { r#type: "button", class: "ghost", disabled: !current.loaded || saving.read().pending(), onclick: { let variant_id = row.shopify_variant_id.clone(); move |_| { selection.write().remove(&variant_id); details.write().remove(&variant_id); save_notice.set(None); } }, "Remove" } }
                     } } }
             }
+            if max_page > 0 {
+                nav { class: "convention-variant-pagination", aria_label: "Selected variant pages",
+                    button { r#type: "button", class: "ghost", disabled: selected_index == 0, onclick: move |_| selected_page.set(selected_index.saturating_sub(1)), "Previous" }
+                    span { "Page {shown_page} of {page_count} · {variant_count} variants" }
+                    button { r#type: "button", class: "ghost", disabled: selected_index == max_page, onclick: move |_| selected_page.set(selected_index + 1), "Next" }
+                }
+            }
             if enabled && current.items.is_empty() { p { class: "error", "Disable preorders and save metadata before clearing all selected variants." } }
             ErrorMessage { message: save_error() }
             if let Some(message) = save_notice() { p { role: "status", "{message}" } }
             button { id: "save-convention-variants", r#type: "button", class: "primary", disabled: saving.read().pending() || memberships.pending() || !current.loaded || current == saved() || (enabled && current.items.is_empty()),
                 onclick: move |_| {
-                    let snapshot = selection(); let input = match snapshot.request() { Ok(value) => value, Err(error) => { save_error.set(Some(error)); return; } };
+                    let snapshot = selection(); let input = match snapshot.request(&saved()) { Ok(value) => value, Err(error) => { save_error.set(Some(error)); return; } };
                     let Some(ticket) = saving.write().begin() else { return; }; let id = save_id.clone(); let request_owner = owner(); save_error.set(None); save_notice.set(None);
-                    spawn(async move { let result = session::with_session(|| api::conventions::replace_variants(&id, input)).await;
+                    spawn(async move { let result = session::with_session(|| api::conventions::patch_variants(&id, input)).await;
                         if owner() != request_owner || !saving.write().finish(ticket) { return; }
-                        match result { Ok(value) => { let saved_value = Selection::from_saved(value.items.iter().map(|item| &item.membership)); merge_saved_details(&mut details.write(), &value.items); saved.set(saved_value.clone()); if selection() == snapshot { selection.set(saved_value); } save_notice.set(Some("Selected variants and prices saved".into())); }, Err(error) => save_error.set(Some(error.to_string())) }
+                        match result {
+                            Ok(value) => {
+                                let mut saved_value = snapshot.clone();
+                                for row in value.items {
+                                    if let Some(item) = saved_value.get_mut(&row.membership.shopify_variant_id) {
+                                        item.final_price = row.membership.final_price.clone();
+                                    }
+                                    details.write().entry(row.membership.shopify_variant_id.clone()).or_default().apply_saved(&row);
+                                }
+                                saved.set(saved_value.clone());
+                                if selection() == snapshot { selection.set(saved_value); }
+                                save_notice.set(Some("Selected variants and prices saved".into()));
+                            }
+                            Err(error) => save_error.set(Some(error.to_string())),
+                        }
                     });
                 }, if saving.read().pending() { "Saving variants…" } else { "Save selected variants and prices" }
             }
@@ -277,12 +308,16 @@ pub fn SelectionEditor(
                                     span { class: "convention-label", "Source price" }
                                     p { class: "convention-value", "{source.price} {source.currency}" }
                                 }
-                                td { button { id: "select-catalogue-variant-{source.id}", r#type: "button", class: "primary", disabled: !current.loaded || memberships.pending() || saving.read().pending() || !source.eligible || current.contains(&source.id) || current.items.len() >= 250,
+                                td { button { id: "select-catalogue-variant-{source.id}", r#type: "button", class: "primary", disabled: !current.loaded || memberships.pending() || saving.read().pending() || !source.eligible || current.contains(&source.id),
                                     onclick: move |_| {
-                                        if !selection.read().loaded || saving.read().pending() || !source.eligible || selection.read().contains(&source.id) || selection.read().items.len() >= 250 { return; }
+                                        if !selection.read().loaded || saving.read().pending() || !source.eligible || selection.read().contains(&source.id) { return; }
                                         details.write().insert(source.id.clone(), VariantDetails {
                                             product_title: Some(source.product_title.clone()), variant_title: Some(source.title.clone()), sku: source.sku.clone(), variant_image: source.image.clone(), source_price: Some((source.price.clone(), source.currency.clone())),
-                                        }); selection.write().insert(source.product_id.clone(), source.id.clone()); save_notice.set(None);
+                                        });
+                                        let mut values = selection.write();
+                                        values.insert(source.product_id.clone(), source.id.clone());
+                                        selected_page.set(values.items.len().saturating_sub(1) / SELECTED_PAGE_SIZE);
+                                        save_notice.set(None);
                                     },
                                     if current.contains(&source.id) { "Already selected" } else { "Select variant" }
                                 } }

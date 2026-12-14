@@ -9,8 +9,8 @@ use crate::{
 use axum::http::StatusCode;
 use chrono::NaiveDate;
 use domain::dto::{
-    ConventionVariantInput, CreateConvention, PatchConvention, PatchField,
-    ReplaceConventionVariants,
+    ConventionVariantChange, ConventionVariantInput, CreateConvention, PatchConvention,
+    PatchConventionVariants, PatchField, ReplaceConventionVariants,
 };
 pub(crate) fn no_query(query: Option<&str>) -> Result<(), AppError> {
     if query.is_some_and(|query| !query.is_empty()) {
@@ -107,39 +107,67 @@ pub(crate) fn patch(value: PatchConvention) -> Result<CheckedConventionPatch, Ap
 pub(crate) fn variants(
     value: ReplaceConventionVariants,
 ) -> Result<Vec<ConventionVariantInput>, AppError> {
-    if value.items.len() > 250 {
-        return Err(invalid("At most 250 convention variants are allowed"));
-    }
     let mut seen = std::collections::HashSet::new();
     for item in &value.items {
-        for (value, kind) in [
-            (&item.shopify_product_id, "Product"),
-            (&item.shopify_variant_id, "ProductVariant"),
-        ] {
-            ShopifyId::new(value)
-                .and_then(|id| id.number(kind))
-                .map_err(|_| {
-                    invalid("Expected positive Shopify Product and ProductVariant GIDs")
-                })?;
-        }
+        variant_input(item)?;
         if !seen.insert(&item.shopify_variant_id) {
             return Err(invalid("Duplicate Shopify variant"));
-        }
-        // Currency-specific precision is checked against the persisted convention before remote calls.
-        if item.final_price.is_empty()
-            || item.final_price.len() > 24
-            || !item
-                .final_price
-                .bytes()
-                .all(|c| c.is_ascii_digit() || c == b'.')
-        {
-            return Err(invalid(
-                "final_price must be an unsigned plain decimal string",
-            ));
         }
     }
     Ok(value.items)
 }
+
+pub(crate) fn variant_changes(
+    value: PatchConventionVariants,
+) -> Result<Vec<ConventionVariantChange>, AppError> {
+    if !(1..=250).contains(&value.changes.len()) {
+        return Err(invalid("Send 1 to 250 convention variant changes per save"));
+    }
+    let mut seen = std::collections::HashSet::new();
+    for change in &value.changes {
+        let item = change
+            .before
+            .as_ref()
+            .or(change.after.as_ref())
+            .ok_or_else(|| invalid("Variant change requires a before or after selection"))?;
+        for candidate in [&change.before, &change.after].into_iter().flatten() {
+            variant_input(candidate)?;
+            if candidate.shopify_variant_id != item.shopify_variant_id
+                || candidate.shopify_product_id != item.shopify_product_id
+            {
+                return Err(invalid("A variant edit cannot change its Shopify IDs"));
+            }
+        }
+        if !seen.insert(&item.shopify_variant_id) {
+            return Err(invalid("Duplicate Shopify variant"));
+        }
+    }
+    Ok(value.changes)
+}
+
+fn variant_input(item: &ConventionVariantInput) -> Result<(), AppError> {
+    for (value, kind) in [
+        (&item.shopify_product_id, "Product"),
+        (&item.shopify_variant_id, "ProductVariant"),
+    ] {
+        ShopifyId::new(value)
+            .and_then(|id| id.number(kind))
+            .map_err(|_| invalid("Expected positive Shopify Product and ProductVariant GIDs"))?;
+    }
+    if item.final_price.is_empty()
+        || item.final_price.len() > 24
+        || !item
+            .final_price
+            .bytes()
+            .all(|c| c.is_ascii_digit() || c == b'.')
+    {
+        return Err(invalid(
+            "final_price must be an unsigned plain decimal string",
+        ));
+    }
+    Ok(())
+}
+
 pub(crate) fn country_code(value: String) -> Result<String, AppError> {
     let country = CountryCode::from(value);
     if matches!(country, CountryCode::Other(_)) {

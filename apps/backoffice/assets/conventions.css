@@ -1,4 +1,12 @@
 .conventions-page { max-width: 1200px; margin: auto; }
+.convention-variant-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+  padding: .875rem .25rem .5rem;
+}
+.convention-variant-pagination button { padding: .5rem .875rem; }
 .convention-section { max-width: none; margin: 1.5rem 0; padding: 1.25rem; }
 .convention-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .convention-form-grid > div { min-width: 0; }

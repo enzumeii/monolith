@@ -2267,3 +2267,33 @@ async fn conventions_continue_policy_is_selectable_readable_and_enablable() {
 
 #[path = "conventions/logo.rs"]
 mod logo;
+
+#[tokio::test]
+async fn convention_variant_edits_reject_invalid_changes_without_shopify_calls() {
+    let f = fixture().await;
+    let (c, shopify) = client_with_upstream_script(Vec::new(), "http").await;
+    let created = create(&c, &f, input(f.prefix())).await;
+    let path = format!("{URI}/{}/variants", created["id"].as_str().unwrap());
+    let addition = json!({"after":item(2, "12.99")});
+    for changes in [
+        json!([]),
+        json!([{}]),
+        json!([addition, addition]),
+        json!([{"before":item(2,"12.99"),"after":item(3,"12.99")}]),
+        json!([{"after":item(2,"-1")}]),
+        json!([{"after":item(2,"1.999")}]),
+        json!(vec![addition; 251]),
+    ] {
+        mutate(&c, &f, "PATCH", &path, json!({"changes":changes}), 400).await;
+    }
+    mutate(
+        &c,
+        &f,
+        "PATCH",
+        &format!("{path}?page=1"),
+        json!({"changes":[{"after":item(2,"12.99")}]}),
+        400,
+    )
+    .await;
+    assert_eq!(shopify.requests(), [] as [Value; 0]);
+}

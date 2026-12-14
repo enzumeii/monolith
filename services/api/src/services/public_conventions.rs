@@ -183,10 +183,11 @@ async fn current(
         .map(|saved| ShopifyId::new(&saved.shopify_variant_id))
         .collect::<Result<Vec<_>, _>>()
         .map_err(|error| upstream(error))?;
-    shopify
-        .variant_nodes(&ids)
-        .await
-        .map_err(|error| upstream(error))
+    let mut variants = Vec::with_capacity(ids.len());
+    for batch in ids.chunks(50) {
+        variants.extend(shopify.variant_nodes(batch).await.map_err(upstream)?);
+    }
+    Ok(variants)
 }
 
 async fn recheck(

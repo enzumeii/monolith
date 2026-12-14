@@ -46,3 +46,16 @@ fn logo_locations_are_canonical() {
         assert!(logo_location(bad).is_err(), "{bad}");
     }
 }
+
+#[test]
+fn replacing_a_convention_selection_accepts_272_distinct_variants() {
+    let request = serde_json::from_value(json!({
+        "items": (1..=272).map(|id| json!({
+            "shopify_product_id": "gid://shopify/Product/1",
+            "shopify_variant_id": format!("gid://shopify/ProductVariant/{id}"),
+            "final_price": "12.99"
+        })).collect::<Vec<_>>()
+    }))
+    .unwrap();
+    assert_eq!(variants(request).unwrap().len(), 272);
+}
