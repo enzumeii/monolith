@@ -1,4 +1,4 @@
-Product source revision: e90b4d7ea2c1cca8088ca16971bef2de33afc73f
+Product source revision: 548580c0df7a95cb4d4dfa4723c34a30df0613ff
 Browser: Chromium 160.0.8195.19
 Real Backoffice and API backed by isolated Docker PostgreSQL and controlled Shopify HTTP fixtures. All contacts and payment references are synthetic.
 

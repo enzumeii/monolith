@@ -1,6 +1,6 @@
 # Convention Orders verification
 
-Product revision `e90b4d7ea2c1cca8088ca16971bef2de33afc73f`. The real Backoffice and API ran locally with isolated PostgreSQL and a controlled Shopify server. All customers and payment references are synthetic.
+Product revision `548580c0df7a95cb4d4dfa4723c34a30df0613ff`. The real Backoffice and API ran locally with isolated PostgreSQL and a controlled Shopify server. All customers and payment references are synthetic.
 
 | Scenario | Evidence |
 | --- | --- |

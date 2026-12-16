@@ -1,8 +1,8 @@
-Product source revision e90b4d7ea2c1cca8088ca16971bef2de33afc73f
+Product source revision 548580c0df7a95cb4d4dfa4723c34a30df0613ff
 Clean worktree at build and verification.
 API built with cargo build --locked -p api --bin api and started on localhost:3000.
 Backoffice built and served with just --justfile apps/backoffice/justfile serve local on localhost:8084.
 Actual browser was Chromium in a Playwright container. Loopback forwards connected it to the two local application servers.
 Docker PostgreSQL and S3 were isolated from other runs. Shopify was served over HTTP by a controlled fixture.
-API SHA-256 1ccf65fbcd2d6f1480145433040eb193620357eab905df6b8e0aaf9fcd07f70f
+API SHA-256 81ba33472181193e4d28f3da2ef39397d3ce678b420624e7caa988a9d8a284fc
 Backoffice WASM SHA-256 d82a76f70848fa6dec8377593a7aef16ceaf79d39a8e5ac30018a8fa47db768e
