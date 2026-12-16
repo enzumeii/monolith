@@ -1,0 +1,33 @@
+query ConventionTransferDrafts($first: Int!, $after: String, $search: String!) {
+  draftOrders(
+    first: $first
+    after: $after
+    query: $search
+    sortKey: CREATED_AT
+    reverse: true
+  ) {
+    edges {
+      cursor
+      node {
+        id
+        name
+        createdAt
+        status
+        tags
+        email
+        note2
+        order {
+          id
+          name
+          email
+          displayFinancialStatus
+          cancelledAt
+        }
+      }
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

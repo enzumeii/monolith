@@ -3,8 +3,9 @@ use dioxus::prelude::*;
 use crate::{
     components::NavLayout,
     pages::{
-        Admins, ConventionCreate, ConventionDetail, Conventions, Home, NotFound, Orders, Profile,
-        Reports, ScheduledReportDetail, ScheduledReportHistory, ScheduledReports, Triggers,
+        Admins, ConventionCreate, ConventionDetail, ConventionOrders, Conventions, Home, NotFound,
+        Orders, Profile, Reports, ScheduledReportDetail, ScheduledReportHistory, ScheduledReports,
+        Triggers,
     },
 };
 
@@ -31,6 +32,8 @@ pub enum Route {
     Conventions { query: String },
     #[route("/conventions/new")]
     ConventionCreate {},
+    #[route("/conventions/:id/orders?:..query")]
+    ConventionOrders { id: String, query: String },
     #[route("/conventions/:id")]
     ConventionDetail { id: String },
     #[route("/profile")]

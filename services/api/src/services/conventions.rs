@@ -1,5 +1,6 @@
 pub(crate) mod logo;
 pub(crate) mod money;
+pub(crate) mod orders;
 use crate::{
     client::{s3::S3Client, shopify::ShopifyClient},
     error::{AppError, upstream},

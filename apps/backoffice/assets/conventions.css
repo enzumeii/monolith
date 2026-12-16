@@ -70,6 +70,9 @@
 
 .convention-row-actions { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
 .convention-list-table th:last-child { text-align: right; }
+.convention-orders-table { min-width: 52rem; }
+.convention-orders-table .convention-label { display: block; margin-bottom: .25rem; }
+.convention-order-amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .convention-logo-replace { display: inline-flex; flex-direction: column; align-items: center; gap: .5rem; align-self: start; max-width: 100%; border-radius: .5rem; }
 .convention-logo-replace .convention-logo { margin: 0; }

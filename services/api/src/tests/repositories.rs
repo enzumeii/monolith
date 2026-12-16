@@ -69,6 +69,7 @@ async fn exercise_migrations(upgrade: bool) {
             20_261_024_010_000,
             20_261_025_010_000,
             20_261_214_120_500,
+            20_261_216_090_000,
         ]
     );
     if upgrade {
@@ -151,6 +152,7 @@ async fn assert_legacy_checkouts(connection: &mut PgConnection) {
            AND payment_currency IS NULL
            AND shopify_amount_minor IS NULL
            AND shopify_currency IS NULL
+           AND customer_email IS NULL
            AND convention_slug IS NULL
            AND payment_recording_state = 'not_started'
            AND recovery_failures = 0

@@ -54,6 +54,75 @@ pub struct ListConventionVariantsQuery {
     pub page: Option<u32>,
     pub per_page: Option<u32>,
 }
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ListConventionOrdersQuery {
+    pub per_page: Option<u32>,
+    pub cursor: Option<String>,
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ConventionOrdersResponse {
+    pub convention_name: String,
+    pub items: Vec<ConventionOrderRow>,
+    pub next_cursor: Option<String>,
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ConventionOrderRow {
+    pub id: String,
+    pub customer_email: Option<String>,
+    pub payment_amount: Option<String>,
+    pub payment_currency: Option<String>,
+    pub shopify: Option<ConventionShopifyReference>,
+    pub payment_method: ConventionPaymentMethod,
+    pub payment_reference: Option<ConventionPaymentReference>,
+    pub status: ConventionOrderStatus,
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ConventionShopifyReference {
+    pub kind: ConventionShopifyReferenceKind,
+    pub id: String,
+    pub name: Option<String>,
+}
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ConventionShopifyReferenceKind {
+    Order,
+    DraftOrder,
+}
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct ConventionPaymentReference {
+    pub kind: ConventionPaymentReferenceKind,
+    pub value: String,
+}
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ConventionPaymentReferenceKind {
+    StripeSession,
+    StripePaymentIntent,
+    PaypalOrder,
+    PaypalCapture,
+    ShopifyDraftNumber,
+}
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ConventionOrderStatus {
+    RequiresAction,
+    Processing,
+    Unpaid,
+    ReconciliationRequired,
+    Completed,
+    AwaitingTransfer,
+    Pending,
+    Authorized,
+    PartiallyPaid,
+    PartiallyRefunded,
+    Voided,
+    Paid,
+    Refunded,
+    Expired,
+    Cancelled,
+    Unknown,
+}
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct ConventionVariantInput {

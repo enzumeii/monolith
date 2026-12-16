@@ -2268,6 +2268,9 @@ async fn conventions_continue_policy_is_selectable_readable_and_enablable() {
 #[path = "conventions/logo.rs"]
 mod logo;
 
+#[path = "conventions/orders.rs"]
+mod orders;
+
 #[tokio::test]
 async fn convention_variant_edits_reject_invalid_changes_without_shopify_calls() {
     let f = fixture().await;

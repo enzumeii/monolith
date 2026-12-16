@@ -8,10 +8,30 @@ use axum::{
     http::{StatusCode, Uri},
 };
 use domain::dto::{
-    ConventionDTO, ConventionListResponse, ConventionVariantListResponse,
-    ConventionVariantsResponse, CreateConvention, ListConventionVariantsQuery,
-    ListConventionsQuery, PatchConvention, PatchConventionVariants, ReplaceConventionVariants,
+    ConventionDTO, ConventionListResponse, ConventionOrdersResponse, ConventionVariantListResponse,
+    ConventionVariantsResponse, CreateConvention, ListConventionOrdersQuery,
+    ListConventionVariantsQuery, ListConventionsQuery, PatchConvention, PatchConventionVariants,
+    ReplaceConventionVariants,
 };
+pub async fn orders(
+    State(state): State<AppState>,
+    path: Result<Path<String>, PathRejection>,
+    query: Result<Query<ListConventionOrdersQuery>, QueryRejection>,
+) -> Result<Json<ConventionOrdersResponse>, AppError> {
+    let id = validations::common::uuid_path(path, "Invalid convention identifier")?;
+    let query = validations::common::query(query, "Invalid convention orders query")?;
+    let (size, cursor) = validations::conventions::orders(id, query)?;
+    Ok(Json(
+        services::conventions::orders::list(
+            &state.pool,
+            super::dependencies::shopify_client(&state),
+            size,
+            cursor,
+        )
+        .await?,
+    ))
+}
+
 pub async fn list(
     State(state): State<AppState>,
     query: Result<Query<ListConventionsQuery>, QueryRejection>,

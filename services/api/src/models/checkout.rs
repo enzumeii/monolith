@@ -5,6 +5,7 @@ use uuid::Uuid;
 #[derive(Clone, sqlx::FromRow)]
 pub(crate) struct Checkout {
     pub id: Uuid,
+    pub customer_email: Option<String>,
     pub completion_version: i16,
     pub correlation_version: i16,
     pub payment_amount_minor: Option<i64>,
@@ -33,6 +34,13 @@ pub(crate) struct Checkout {
     pub order_id: Option<String>,
     pub reservation_expires_at: Option<DateTime<Utc>>,
     pub created_at: DateTime<Utc>,
+}
+
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct CheckoutPosition {
+    pub created_at: DateTime<Utc>,
+    pub id: Uuid,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize, sqlx::Type)]

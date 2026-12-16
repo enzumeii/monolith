@@ -5,6 +5,7 @@ mod list;
 mod logo;
 mod metadata;
 mod navigation;
+mod orders;
 mod state;
 
 pub use list::Conventions;
@@ -24,6 +25,18 @@ pub fn ConventionCreate() -> Element {
 pub fn ConventionDetail(id: String) -> Element {
     let owner = use_owner();
     rsx! { document::Stylesheet { href: asset!("/assets/conventions.css") } main { class: "page conventions-page", if let Some(owner) = owner() { detail::Detail { key: "{owner:?}:{id}", id } } } }
+}
+#[component]
+pub fn ConventionOrders(id: String, query: String) -> Element {
+    let owner = use_owner();
+    rsx! {
+        document::Stylesheet { href: asset!("/assets/conventions.css") }
+        main { class: "page conventions-page",
+            if let Some(owner) = owner() {
+                orders::Orders { key: "{owner:?}:{id}", id, query }
+            }
+        }
+    }
 }
 #[cfg(test)]
 #[path = "../tests/pages/conventions.rs"]

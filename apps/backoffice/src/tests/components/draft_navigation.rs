@@ -228,6 +228,13 @@ fn convention_editor_identity_keeps_each_record_separate() {
     assert_eq!(guard.navigate(owner, other.clone()), Some(source.clone()));
     assert_eq!(guard.pending, Some(other));
     guard.cancel();
+    let orders = Route::ConventionOrders {
+        id: "first".into(),
+        query: String::new(),
+    };
+    assert_eq!(guard.navigate(owner, orders.clone()), Some(source.clone()));
+    assert_eq!(guard.pending, Some(orders));
+    guard.cancel();
     assert_eq!(
         guard.navigate(owner, Route::ConventionCreate {}),
         Some(source)

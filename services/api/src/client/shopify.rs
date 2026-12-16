@@ -1,3 +1,4 @@
+use crate::models::conventions::MAX_SHOPIFY_DRAFT_CURSOR_BYTES;
 use crate::models::shopify::{
     CreateData, CreateDraftOrderData, CreateDraftOrderInput, DraftOrderCreatePayload, OrderData,
     OrderSummary, OrdersPage, ShippingOrder, TagData,
@@ -9,6 +10,9 @@ use crate::{
         ActivateInventoryRequest, ActivationData, Connection, InventoryActivationCandidate,
         InventoryData, InventoryDiscoveryRequest, ListProductsRequest, Order, OrdersByTagData,
         OrdersByTagRequest, OrdersData, PageRequest, Product, ProductsData, ShopifyId, TaggedOrder,
+        convention_order::{
+            ConventionOrderNode, ConventionOrderNodes, TransferDraftPage, TransferDraftsData,
+        },
     },
 };
 use reqwest::{
@@ -17,6 +21,7 @@ use reqwest::{
 };
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
+use std::collections::{HashMap, HashSet};
 
 pub(crate) enum TagAction {
     Add,
@@ -365,6 +370,92 @@ impl ShopifyClient {
         }
         data.draft_orders.validate_after(page.after.as_deref())?;
         Ok(data.draft_orders)
+    }
+
+    pub(crate) async fn convention_transfer_drafts(
+        &self,
+        page: &PageRequest,
+        search: &str,
+    ) -> Result<TransferDraftPage, ClientError> {
+        page.validate()?;
+        let data: TransferDraftsData = self
+            .execute(
+                "ConventionTransferDrafts",
+                include_str!("shopify/convention_transfer_drafts.graphql"),
+                json!({"first": page.first, "after": page.after, "search": search}),
+            )
+            .await?;
+        let drafts = data.draft_orders;
+        let mut cursors = HashSet::new();
+        let mut ids = HashSet::new();
+        for edge in &drafts.edges {
+            edge.node.id.number("DraftOrder")?;
+            if let Some(order) = &edge.node.order {
+                order.id.number("Order")?;
+            }
+            if edge.cursor.trim().is_empty()
+                || edge.cursor.len() > MAX_SHOPIFY_DRAFT_CURSOR_BYTES
+                || edge.cursor.chars().any(char::is_control)
+                || page.after.as_deref() == Some(&edge.cursor)
+                || !cursors.insert(&edge.cursor)
+                || !ids.insert(&edge.node.id)
+            {
+                return Err(ClientError::new(ClientErrorKind::Protocol(
+                    "invalid Shopify draft edge",
+                )));
+            }
+        }
+        if drafts.edges.len() > page.first as usize
+            || drafts.page_info.has_next_page
+                && drafts.page_info.end_cursor.as_ref()
+                    != drafts.edges.last().map(|edge| &edge.cursor)
+            || drafts.page_info.has_next_page && drafts.edges.is_empty()
+            || !drafts
+                .edges
+                .windows(2)
+                .all(|pair| pair[0].node.created_at >= pair[1].node.created_at)
+        {
+            return Err(ClientError::new(ClientErrorKind::Protocol(
+                "invalid Shopify draft page",
+            )));
+        }
+        Ok(drafts)
+    }
+
+    pub(crate) async fn convention_order_nodes(
+        &self,
+        ids: &[ShopifyId],
+    ) -> Result<HashMap<ShopifyId, ConventionOrderNode>, ClientError> {
+        let data: ConventionOrderNodes = self
+            .execute(
+                "ConventionOrderNodes",
+                include_str!("shopify/convention_order_nodes.graphql"),
+                json!({"ids": ids}),
+            )
+            .await?;
+        if data.nodes.len() != ids.len() {
+            return Err(checkout_identity_mismatch());
+        }
+        let mut nodes = HashMap::new();
+        for node in data.nodes.into_iter().flatten() {
+            let id = match &node {
+                ConventionOrderNode::Order(order) => {
+                    order.id.number("Order")?;
+                    &order.id
+                }
+                ConventionOrderNode::DraftOrder(draft) => {
+                    draft.id.number("DraftOrder")?;
+                    if let Some(order) = &draft.order {
+                        order.id.number("Order")?;
+                    }
+                    &draft.id
+                }
+            };
+            if !ids.contains(id) || nodes.insert(id.clone(), node).is_some() {
+                return Err(checkout_identity_mismatch());
+            }
+        }
+        Ok(nodes)
     }
 
     pub(crate) async fn checkout_draft(

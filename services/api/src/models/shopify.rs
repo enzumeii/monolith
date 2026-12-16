@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
+pub(crate) mod convention_order;
+
 pub use domain::dto::PageInfo;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

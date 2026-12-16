@@ -1,8 +1,7 @@
-use super::{logo, metadata};
+use super::{logo, metadata, navigation::ConventionHeader};
 use crate::{
     api,
-    components::{DraftDepartureGuard, ErrorMessage, Heading, request_state::RequestState},
-    route::Route,
+    components::{DraftDepartureGuard, ErrorMessage, request_state::RequestState},
     session,
 };
 use dioxus::prelude::*;
@@ -23,12 +22,16 @@ pub fn Detail(id: String) -> Element {
     });
     rsx! {
         if record.read().is_none() || record.pending() {
-            Heading { title: "Convention details", back: rsx! { Link { to: Route::Conventions { query: String::new() }, class: "back-link", aria_label: "Back to conventions", "<" } } }
+            ConventionHeader { title: "Convention details", id, orders_active: false }
             p { role: "status", "Loading convention…" }
         }
         else if let Some(result) = record.read().as_ref() {
             match result {
-                Err(error) => rsx! { Heading { title: "Convention details", back: rsx! { Link { to: Route::Conventions { query: String::new() }, class: "back-link", aria_label: "Back to conventions", "<" } } } ErrorMessage { message: Some(error.to_string()) } button { class: "ghost", onclick: move |_| reload += 1, "Retry loading" } },
+                Err(error) => rsx! {
+                    ConventionHeader { title: "Convention details", id, orders_active: false }
+                    ErrorMessage { message: Some(error.to_string()) }
+                    button { class: "ghost", onclick: move |_| reload += 1, "Retry loading" }
+                },
                 Ok((record, options)) => rsx! { Editor { key: "{id}:{reload}", record: record.clone(), options: options.clone() } },
             }
         }
@@ -48,9 +51,7 @@ fn Editor(record: ConventionDTO, options: ConventionOptionsResponse) -> Element 
         if deleted() {
             super::navigation::ReturnToList { message: "Convention deleted. Returning to conventions…" }
         } else {
-            Heading { title: metadata.saved.read().name.clone(),
-                back: rsx! { Link { to: Route::Conventions { query: String::new() }, class: "back-link", aria_label: "Back to conventions", title: "Back to conventions", "<" } },
-            }
+            ConventionHeader { title: metadata.saved.read().name.clone(), id: record.id.clone(), orders_active: false }
             fieldset { disabled: delete_request.read().pending(),
                 metadata::EditMetadata { id: record.id.clone(), options, editor: metadata }
                 logo::EditLogo { id: record.id.clone(), slug: record.slug, editor: logo, delete_pending: delete_request.read().pending() }

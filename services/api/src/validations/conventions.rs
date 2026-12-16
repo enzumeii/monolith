@@ -2,16 +2,61 @@ use crate::{
     error::AppError,
     models::{
         CountryCode,
-        conventions::{CheckedConventionCreate, CheckedConventionPatch},
+        conventions::{
+            CheckedConventionCreate, CheckedConventionPatch, ConventionOrdersCursor,
+            MAX_SHOPIFY_DRAFT_CURSOR_BYTES,
+        },
         shopify::ShopifyId,
     },
 };
 use axum::http::StatusCode;
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::NaiveDate;
 use domain::dto::{
-    ConventionVariantChange, ConventionVariantInput, CreateConvention, PatchConvention,
-    PatchConventionVariants, PatchField, ReplaceConventionVariants,
+    ConventionVariantChange, ConventionVariantInput, CreateConvention, ListConventionOrdersQuery,
+    PatchConvention, PatchConventionVariants, PatchField, ReplaceConventionVariants,
 };
+use uuid::Uuid;
+
+pub(crate) fn orders(
+    convention_id: Uuid,
+    query: ListConventionOrdersQuery,
+) -> Result<(u16, ConventionOrdersCursor), AppError> {
+    let (_, size) = super::common::validate_page(None, query.per_page)?;
+    let size = u16::try_from(size).map_err(|_| invalid("Invalid convention orders page size"))?;
+    let Some(encoded) = query.cursor else {
+        return Ok((
+            size,
+            ConventionOrdersCursor {
+                convention_id,
+                checkout: None,
+                draft: None,
+                drafts_done: false,
+            },
+        ));
+    };
+    let invalid_cursor = || invalid("Invalid convention orders cursor");
+    if encoded.is_empty() || encoded.len() > 4096 {
+        return Err(invalid_cursor());
+    }
+    let raw = URL_SAFE_NO_PAD
+        .decode(encoded)
+        .map_err(|_| invalid_cursor())?;
+    let cursor: ConventionOrdersCursor =
+        serde_json::from_slice(&raw).map_err(|_| invalid_cursor())?;
+    if cursor.convention_id != convention_id
+        || cursor.checkout.is_none() && cursor.draft.is_none()
+        || cursor.draft.as_ref().is_some_and(|draft| {
+            draft.trim().is_empty()
+                || draft.len() > MAX_SHOPIFY_DRAFT_CURSOR_BYTES
+                || draft.chars().any(char::is_control)
+        })
+    {
+        return Err(invalid_cursor());
+    }
+    Ok((size, cursor))
+}
+
 pub(crate) fn no_query(query: Option<&str>) -> Result<(), AppError> {
     if query.is_some_and(|query| !query.is_empty()) {
         return Err(invalid(

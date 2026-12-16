@@ -512,6 +512,7 @@ fn purchase_record(
     let now = Utc::now();
     Ok(Checkout {
         id: identity.id,
+        customer_email: Some(purchase.email.clone()),
         completion_version: identity.completion_version,
         correlation_version: identity.correlation_version,
         convention_slug: purchase.slug.clone(),

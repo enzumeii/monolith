@@ -1,0 +1,44 @@
+$kind: graphql-request
+description: >-
+  Read Shopify order and draft IDs already linked to selected checkout rows. Replace the synthetic IDs with records in the intended test store. A null node indicates an unavailable Shopify record.
+url: "{{shopify}}/graphql.json"
+query: |
+  query ConventionOrderNodes($ids: [ID!]!) {
+    nodes(ids: $ids) {
+      __typename
+      ... on Order {
+        id
+        name
+        email
+        displayFinancialStatus
+        cancelledAt
+        customAttributes {
+          key
+          value
+        }
+      }
+      ... on DraftOrder {
+        id
+        name
+        email
+        order {
+          id
+          name
+          email
+          displayFinancialStatus
+          cancelledAt
+        }
+      }
+    }
+  }
+variables: |-
+  {
+    "ids": [
+      "gid://shopify/Order/123",
+      "gid://shopify/DraftOrder/456"
+    ]
+  }
+settings: {}
+schema:
+  source: auto
+order: 3652
