@@ -1,0 +1,35 @@
+Product source revision: e90b4d7ea2c1cca8088ca16971bef2de33afc73f
+Browser: Chromium 160.0.8195.19
+Real Backoffice and API backed by isolated Docker PostgreSQL and controlled Shopify HTTP fixtures. All contacts and payment references are synthetic.
+
+PASS real cookie login, direct Orders entry and seven columns
+  http://localhost:8084/conventions/00000000-0000-4000-8000-000000000041/orders? at 1430×900
+  Verified QR open, QR converted, Stripe completed, PayPal processing, missing IDs and tag isolation. Stripe retained 1234.56 THB despite its separate 45.50 USD Shopify snapshot.
+
+PASS Details to Orders tab round trip with unsaved edit protection
+  http://localhost:8084/conventions/00000000-0000-4000-8000-000000000041/orders? at 1430×900
+  Cancel kept the unsaved name. Confirm discarded it and opened Orders.
+
+PASS cursor paging forward and back
+  http://localhost:8084/conventions/00000000-0000-4000-8000-000000000041/orders? at 1430×900
+  Two remaining older checkout rows on page 2 with no duplicated first-page rows.
+
+PASS deep URL reload after Shopify draft conversion
+  http://localhost:8084/conventions/00000000-0000-4000-8000-000000000041/orders? at 1430×900
+  The existing row shows final order #7704 and retains transfer draft number #D8101.
+
+PASS second convention record isolation
+  http://localhost:8084/conventions/00000000-0000-4000-8000-000000000043/orders? at 1430×900
+
+PASS empty convention
+  http://localhost:8084/conventions/00000000-0000-4000-8000-000000000042/orders? at 1430×900
+
+PASS controlled Shopify failure and retry
+  http://localhost:8084/conventions/00000000-0000-4000-8000-000000000041/orders? at 1430×900
+  Upstream failure rendered a retry action. Restoring Shopify and retrying repopulated the orders table.
+
+PASS narrow viewport with horizontal table scroll
+  http://localhost:8084/conventions/00000000-0000-4000-8000-000000000041/orders? at 390×844
+  {"viewport":390,"pageWidth":390,"tableWidth":832,"tableScroll":474}
+
+PASS only read operations reached controlled Shopify

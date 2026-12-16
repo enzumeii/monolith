@@ -1,0 +1,1769 @@
+Product source revision: e90b4d7ea2c1cca8088ca16971bef2de33afc73f
+Browser: Chromium 160.0.8195.19
+Real Backoffice and API backed by isolated Docker PostgreSQL and controlled Shopify HTTP fixtures. All contacts and payment references are synthetic.
+
+GET http://localhost:3000/v1/admin/conventions/00000000-0000-4000-8000-000000000041/orders
+HTTP 401
+Cache-Control: no-store
+{
+  "error": "Invalid or expired token"
+}
+
+GET http://localhost:3000/v1/admin/conventions/00000000-0000-4000-8000-000000000041/orders
+HTTP 200
+Cache-Control: no-store
+{
+  "convention_name": "Convention Orders Demo",
+  "items": [
+    {
+      "id": "gid://shopify/DraftOrder/8101",
+      "customer_email": "qr-open@example.test",
+      "payment_amount": "475.50",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "draft_order",
+        "id": "gid://shopify/DraftOrder/8101",
+        "name": "#D8101"
+      },
+      "payment_method": "alternative_payment",
+      "payment_reference": {
+        "kind": "shopify_draft_number",
+        "value": "#D8101"
+      },
+      "status": "awaiting_transfer"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000051",
+      "customer_email": "stripe-buyer@example.test",
+      "payment_amount": "1234.56",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "order",
+        "id": "gid://shopify/Order/7701",
+        "name": "#7701"
+      },
+      "payment_method": "stripe",
+      "payment_reference": {
+        "kind": "stripe_payment_intent",
+        "value": "pi_proof_7701"
+      },
+      "status": "completed"
+    },
+    {
+      "id": "gid://shopify/DraftOrder/8102",
+      "customer_email": "qr-paid@example.test",
+      "payment_amount": "320.00",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "order",
+        "id": "gid://shopify/Order/7702",
+        "name": "#7702"
+      },
+      "payment_method": "alternative_payment",
+      "payment_reference": {
+        "kind": "shopify_draft_number",
+        "value": "#D8102"
+      },
+      "status": "paid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000052",
+      "customer_email": "paypal-buyer@example.test",
+      "payment_amount": "875.00",
+      "payment_currency": "THB",
+      "shopify": null,
+      "payment_method": "paypal",
+      "payment_reference": null,
+      "status": "processing"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "customer_email": "older-101@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000102",
+      "customer_email": "older-102@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000103",
+      "customer_email": "older-103@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000104",
+      "customer_email": "older-104@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000105",
+      "customer_email": "older-105@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000106",
+      "customer_email": "older-106@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000107",
+      "customer_email": "older-107@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000108",
+      "customer_email": "older-108@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000109",
+      "customer_email": "older-109@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000110",
+      "customer_email": "older-110@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000111",
+      "customer_email": "older-111@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000112",
+      "customer_email": "older-112@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000113",
+      "customer_email": "older-113@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000114",
+      "customer_email": "older-114@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000115",
+      "customer_email": "older-115@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000116",
+      "customer_email": "older-116@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000117",
+      "customer_email": "older-117@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000118",
+      "customer_email": "older-118@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000119",
+      "customer_email": "older-119@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000120",
+      "customer_email": "older-120@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000121",
+      "customer_email": "older-121@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    }
+  ],
+  "next_cursor": "eyJjb252ZW50aW9uX2lkIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDQxIiwiY2hlY2tvdXQiOnsiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTRUMTE6NDA6MDBaIiwiaWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAxMjEifSwiZHJhZnQiOiJkcmFmdC04MTAyIiwiZHJhZnRzX2RvbmUiOnRydWV9"
+}
+
+GET http://localhost:3000/v1/admin/conventions/00000000-0000-4000-8000-000000000041/orders
+HTTP 200
+Cache-Control: no-store
+{
+  "convention_name": "Convention Orders Demo",
+  "items": [
+    {
+      "id": "gid://shopify/DraftOrder/8101",
+      "customer_email": "qr-open@example.test",
+      "payment_amount": "475.50",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "draft_order",
+        "id": "gid://shopify/DraftOrder/8101",
+        "name": "#D8101"
+      },
+      "payment_method": "alternative_payment",
+      "payment_reference": {
+        "kind": "shopify_draft_number",
+        "value": "#D8101"
+      },
+      "status": "awaiting_transfer"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000051",
+      "customer_email": "stripe-buyer@example.test",
+      "payment_amount": "1234.56",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "order",
+        "id": "gid://shopify/Order/7701",
+        "name": "#7701"
+      },
+      "payment_method": "stripe",
+      "payment_reference": {
+        "kind": "stripe_payment_intent",
+        "value": "pi_proof_7701"
+      },
+      "status": "completed"
+    },
+    {
+      "id": "gid://shopify/DraftOrder/8102",
+      "customer_email": "qr-paid@example.test",
+      "payment_amount": "320.00",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "order",
+        "id": "gid://shopify/Order/7702",
+        "name": "#7702"
+      },
+      "payment_method": "alternative_payment",
+      "payment_reference": {
+        "kind": "shopify_draft_number",
+        "value": "#D8102"
+      },
+      "status": "paid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000052",
+      "customer_email": "paypal-buyer@example.test",
+      "payment_amount": "875.00",
+      "payment_currency": "THB",
+      "shopify": null,
+      "payment_method": "paypal",
+      "payment_reference": null,
+      "status": "processing"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "customer_email": "older-101@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000102",
+      "customer_email": "older-102@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000103",
+      "customer_email": "older-103@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000104",
+      "customer_email": "older-104@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000105",
+      "customer_email": "older-105@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000106",
+      "customer_email": "older-106@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000107",
+      "customer_email": "older-107@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000108",
+      "customer_email": "older-108@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000109",
+      "customer_email": "older-109@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000110",
+      "customer_email": "older-110@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000111",
+      "customer_email": "older-111@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000112",
+      "customer_email": "older-112@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000113",
+      "customer_email": "older-113@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000114",
+      "customer_email": "older-114@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000115",
+      "customer_email": "older-115@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000116",
+      "customer_email": "older-116@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000117",
+      "customer_email": "older-117@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000118",
+      "customer_email": "older-118@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000119",
+      "customer_email": "older-119@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000120",
+      "customer_email": "older-120@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000121",
+      "customer_email": "older-121@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    }
+  ],
+  "next_cursor": "eyJjb252ZW50aW9uX2lkIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDQxIiwiY2hlY2tvdXQiOnsiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTRUMTE6NDA6MDBaIiwiaWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAxMjEifSwiZHJhZnQiOiJkcmFmdC04MTAyIiwiZHJhZnRzX2RvbmUiOnRydWV9"
+}
+
+GET http://localhost:3000/v1/admin/conventions/00000000-0000-4000-8000-000000000041/orders?cursor=eyJjb252ZW50aW9uX2lkIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDQxIiwiY2hlY2tvdXQiOnsiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTRUMTE6NDA6MDBaIiwiaWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAxMjEifSwiZHJhZnQiOiJkcmFmdC04MTAyIiwiZHJhZnRzX2RvbmUiOnRydWV9
+HTTP 200
+Cache-Control: no-store
+{
+  "convention_name": "Convention Orders Demo",
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000122",
+      "customer_email": "older-122@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000123",
+      "customer_email": "older-123@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    }
+  ],
+  "next_cursor": null
+}
+
+GET http://localhost:3000/v1/admin/conventions/00000000-0000-4000-8000-000000000041/orders
+HTTP 200
+Cache-Control: no-store
+{
+  "convention_name": "Convention Orders Demo",
+  "items": [
+    {
+      "id": "gid://shopify/DraftOrder/8101",
+      "customer_email": "qr-open@example.test",
+      "payment_amount": "475.50",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "draft_order",
+        "id": "gid://shopify/DraftOrder/8101",
+        "name": "#D8101"
+      },
+      "payment_method": "alternative_payment",
+      "payment_reference": {
+        "kind": "shopify_draft_number",
+        "value": "#D8101"
+      },
+      "status": "awaiting_transfer"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000051",
+      "customer_email": "stripe-buyer@example.test",
+      "payment_amount": "1234.56",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "order",
+        "id": "gid://shopify/Order/7701",
+        "name": "#7701"
+      },
+      "payment_method": "stripe",
+      "payment_reference": {
+        "kind": "stripe_payment_intent",
+        "value": "pi_proof_7701"
+      },
+      "status": "completed"
+    },
+    {
+      "id": "gid://shopify/DraftOrder/8102",
+      "customer_email": "qr-paid@example.test",
+      "payment_amount": "320.00",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "order",
+        "id": "gid://shopify/Order/7702",
+        "name": "#7702"
+      },
+      "payment_method": "alternative_payment",
+      "payment_reference": {
+        "kind": "shopify_draft_number",
+        "value": "#D8102"
+      },
+      "status": "paid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000052",
+      "customer_email": "paypal-buyer@example.test",
+      "payment_amount": "875.00",
+      "payment_currency": "THB",
+      "shopify": null,
+      "payment_method": "paypal",
+      "payment_reference": null,
+      "status": "processing"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "customer_email": "older-101@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000102",
+      "customer_email": "older-102@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000103",
+      "customer_email": "older-103@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000104",
+      "customer_email": "older-104@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000105",
+      "customer_email": "older-105@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000106",
+      "customer_email": "older-106@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000107",
+      "customer_email": "older-107@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000108",
+      "customer_email": "older-108@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000109",
+      "customer_email": "older-109@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000110",
+      "customer_email": "older-110@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000111",
+      "customer_email": "older-111@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000112",
+      "customer_email": "older-112@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000113",
+      "customer_email": "older-113@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000114",
+      "customer_email": "older-114@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000115",
+      "customer_email": "older-115@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000116",
+      "customer_email": "older-116@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000117",
+      "customer_email": "older-117@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000118",
+      "customer_email": "older-118@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000119",
+      "customer_email": "older-119@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000120",
+      "customer_email": "older-120@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000121",
+      "customer_email": "older-121@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    }
+  ],
+  "next_cursor": "eyJjb252ZW50aW9uX2lkIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDQxIiwiY2hlY2tvdXQiOnsiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTRUMTE6NDA6MDBaIiwiaWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAxMjEifSwiZHJhZnQiOiJkcmFmdC04MTAyIiwiZHJhZnRzX2RvbmUiOnRydWV9"
+}
+
+GET http://localhost:3000/v1/admin/conventions/00000000-0000-4000-8000-000000000041/orders
+HTTP 200
+Cache-Control: no-store
+{
+  "convention_name": "Convention Orders Demo",
+  "items": [
+    {
+      "id": "gid://shopify/DraftOrder/8101",
+      "customer_email": "qr-open@example.test",
+      "payment_amount": "475.50",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "order",
+        "id": "gid://shopify/Order/7704",
+        "name": "#7704"
+      },
+      "payment_method": "alternative_payment",
+      "payment_reference": {
+        "kind": "shopify_draft_number",
+        "value": "#D8101"
+      },
+      "status": "paid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000051",
+      "customer_email": "stripe-buyer@example.test",
+      "payment_amount": "1234.56",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "order",
+        "id": "gid://shopify/Order/7701",
+        "name": "#7701"
+      },
+      "payment_method": "stripe",
+      "payment_reference": {
+        "kind": "stripe_payment_intent",
+        "value": "pi_proof_7701"
+      },
+      "status": "completed"
+    },
+    {
+      "id": "gid://shopify/DraftOrder/8102",
+      "customer_email": "qr-paid@example.test",
+      "payment_amount": "320.00",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "order",
+        "id": "gid://shopify/Order/7702",
+        "name": "#7702"
+      },
+      "payment_method": "alternative_payment",
+      "payment_reference": {
+        "kind": "shopify_draft_number",
+        "value": "#D8102"
+      },
+      "status": "paid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000052",
+      "customer_email": "paypal-buyer@example.test",
+      "payment_amount": "875.00",
+      "payment_currency": "THB",
+      "shopify": null,
+      "payment_method": "paypal",
+      "payment_reference": null,
+      "status": "processing"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "customer_email": "older-101@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000102",
+      "customer_email": "older-102@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000103",
+      "customer_email": "older-103@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000104",
+      "customer_email": "older-104@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000105",
+      "customer_email": "older-105@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000106",
+      "customer_email": "older-106@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000107",
+      "customer_email": "older-107@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000108",
+      "customer_email": "older-108@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000109",
+      "customer_email": "older-109@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000110",
+      "customer_email": "older-110@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000111",
+      "customer_email": "older-111@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000112",
+      "customer_email": "older-112@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000113",
+      "customer_email": "older-113@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000114",
+      "customer_email": "older-114@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000115",
+      "customer_email": "older-115@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000116",
+      "customer_email": "older-116@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000117",
+      "customer_email": "older-117@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000118",
+      "customer_email": "older-118@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000119",
+      "customer_email": "older-119@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000120",
+      "customer_email": "older-120@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000121",
+      "customer_email": "older-121@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    }
+  ],
+  "next_cursor": "eyJjb252ZW50aW9uX2lkIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDQxIiwiY2hlY2tvdXQiOnsiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTRUMTE6NDA6MDBaIiwiaWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAxMjEifSwiZHJhZnQiOiJkcmFmdC04MTAyIiwiZHJhZnRzX2RvbmUiOnRydWV9"
+}
+
+GET http://localhost:3000/v1/admin/conventions/00000000-0000-4000-8000-000000000043/orders
+HTTP 200
+Cache-Control: no-store
+{
+  "convention_name": "Other Convention Demo",
+  "items": [
+    {
+      "id": "gid://shopify/DraftOrder/8103",
+      "customer_email": "other-convention@example.test",
+      "payment_amount": "610.00",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "draft_order",
+        "id": "gid://shopify/DraftOrder/8103",
+        "name": "#D8103"
+      },
+      "payment_method": "alternative_payment",
+      "payment_reference": {
+        "kind": "shopify_draft_number",
+        "value": "#D8103"
+      },
+      "status": "awaiting_transfer"
+    }
+  ],
+  "next_cursor": null
+}
+
+GET http://localhost:3000/v1/admin/conventions/00000000-0000-4000-8000-000000000042/orders
+HTTP 200
+Cache-Control: no-store
+{
+  "convention_name": "Empty Convention Demo",
+  "items": [],
+  "next_cursor": null
+}
+
+GET http://localhost:3000/v1/admin/conventions/00000000-0000-4000-8000-000000000041/orders
+HTTP 502
+Cache-Control: no-store
+{
+  "error": "Upstream request failed"
+}
+
+GET http://localhost:3000/v1/admin/conventions/00000000-0000-4000-8000-000000000041/orders
+HTTP 200
+Cache-Control: no-store
+{
+  "convention_name": "Convention Orders Demo",
+  "items": [
+    {
+      "id": "gid://shopify/DraftOrder/8101",
+      "customer_email": "qr-open@example.test",
+      "payment_amount": "475.50",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "order",
+        "id": "gid://shopify/Order/7704",
+        "name": "#7704"
+      },
+      "payment_method": "alternative_payment",
+      "payment_reference": {
+        "kind": "shopify_draft_number",
+        "value": "#D8101"
+      },
+      "status": "paid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000051",
+      "customer_email": "stripe-buyer@example.test",
+      "payment_amount": "1234.56",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "order",
+        "id": "gid://shopify/Order/7701",
+        "name": "#7701"
+      },
+      "payment_method": "stripe",
+      "payment_reference": {
+        "kind": "stripe_payment_intent",
+        "value": "pi_proof_7701"
+      },
+      "status": "completed"
+    },
+    {
+      "id": "gid://shopify/DraftOrder/8102",
+      "customer_email": "qr-paid@example.test",
+      "payment_amount": "320.00",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "order",
+        "id": "gid://shopify/Order/7702",
+        "name": "#7702"
+      },
+      "payment_method": "alternative_payment",
+      "payment_reference": {
+        "kind": "shopify_draft_number",
+        "value": "#D8102"
+      },
+      "status": "paid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000052",
+      "customer_email": "paypal-buyer@example.test",
+      "payment_amount": "875.00",
+      "payment_currency": "THB",
+      "shopify": null,
+      "payment_method": "paypal",
+      "payment_reference": null,
+      "status": "processing"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "customer_email": "older-101@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000102",
+      "customer_email": "older-102@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000103",
+      "customer_email": "older-103@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000104",
+      "customer_email": "older-104@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000105",
+      "customer_email": "older-105@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000106",
+      "customer_email": "older-106@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000107",
+      "customer_email": "older-107@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000108",
+      "customer_email": "older-108@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000109",
+      "customer_email": "older-109@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000110",
+      "customer_email": "older-110@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000111",
+      "customer_email": "older-111@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000112",
+      "customer_email": "older-112@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000113",
+      "customer_email": "older-113@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000114",
+      "customer_email": "older-114@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000115",
+      "customer_email": "older-115@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000116",
+      "customer_email": "older-116@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000117",
+      "customer_email": "older-117@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000118",
+      "customer_email": "older-118@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000119",
+      "customer_email": "older-119@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000120",
+      "customer_email": "older-120@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000121",
+      "customer_email": "older-121@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    }
+  ],
+  "next_cursor": "eyJjb252ZW50aW9uX2lkIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDQxIiwiY2hlY2tvdXQiOnsiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTRUMTE6NDA6MDBaIiwiaWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAxMjEifSwiZHJhZnQiOiJkcmFmdC04MTAyIiwiZHJhZnRzX2RvbmUiOnRydWV9"
+}
+
+GET http://localhost:3000/v1/admin/conventions/00000000-0000-4000-8000-000000000041/orders
+HTTP 200
+Cache-Control: no-store
+{
+  "convention_name": "Convention Orders Demo",
+  "items": [
+    {
+      "id": "gid://shopify/DraftOrder/8101",
+      "customer_email": "qr-open@example.test",
+      "payment_amount": "475.50",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "order",
+        "id": "gid://shopify/Order/7704",
+        "name": "#7704"
+      },
+      "payment_method": "alternative_payment",
+      "payment_reference": {
+        "kind": "shopify_draft_number",
+        "value": "#D8101"
+      },
+      "status": "paid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000051",
+      "customer_email": "stripe-buyer@example.test",
+      "payment_amount": "1234.56",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "order",
+        "id": "gid://shopify/Order/7701",
+        "name": "#7701"
+      },
+      "payment_method": "stripe",
+      "payment_reference": {
+        "kind": "stripe_payment_intent",
+        "value": "pi_proof_7701"
+      },
+      "status": "completed"
+    },
+    {
+      "id": "gid://shopify/DraftOrder/8102",
+      "customer_email": "qr-paid@example.test",
+      "payment_amount": "320.00",
+      "payment_currency": "THB",
+      "shopify": {
+        "kind": "order",
+        "id": "gid://shopify/Order/7702",
+        "name": "#7702"
+      },
+      "payment_method": "alternative_payment",
+      "payment_reference": {
+        "kind": "shopify_draft_number",
+        "value": "#D8102"
+      },
+      "status": "paid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000052",
+      "customer_email": "paypal-buyer@example.test",
+      "payment_amount": "875.00",
+      "payment_currency": "THB",
+      "shopify": null,
+      "payment_method": "paypal",
+      "payment_reference": null,
+      "status": "processing"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000101",
+      "customer_email": "older-101@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000102",
+      "customer_email": "older-102@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000103",
+      "customer_email": "older-103@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000104",
+      "customer_email": "older-104@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000105",
+      "customer_email": "older-105@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000106",
+      "customer_email": "older-106@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000107",
+      "customer_email": "older-107@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000108",
+      "customer_email": "older-108@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000109",
+      "customer_email": "older-109@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000110",
+      "customer_email": "older-110@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000111",
+      "customer_email": "older-111@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000112",
+      "customer_email": "older-112@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000113",
+      "customer_email": "older-113@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000114",
+      "customer_email": "older-114@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000115",
+      "customer_email": "older-115@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000116",
+      "customer_email": "older-116@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000117",
+      "customer_email": "older-117@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000118",
+      "customer_email": "older-118@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000119",
+      "customer_email": "older-119@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000120",
+      "customer_email": "older-120@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000121",
+      "customer_email": "older-121@example.test",
+      "payment_amount": null,
+      "payment_currency": null,
+      "shopify": null,
+      "payment_method": "stripe",
+      "payment_reference": null,
+      "status": "unpaid"
+    }
+  ],
+  "next_cursor": "eyJjb252ZW50aW9uX2lkIjoiMDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDQxIiwiY2hlY2tvdXQiOnsiY3JlYXRlZF9hdCI6IjIwMjYtMTItMTRUMTE6NDA6MDBaIiwiaWQiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAxMjEifSwiZHJhZnQiOiJkcmFmdC04MTAyIiwiZHJhZnRzX2RvbmUiOnRydWV9"
+}
