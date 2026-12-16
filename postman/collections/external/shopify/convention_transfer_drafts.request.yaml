@@ -1,0 +1,48 @@
+$kind: graphql-request
+description: >-
+  Find QR and bank-transfer drafts already tagged for a convention. Replace the synthetic slug with a test convention slug. Use a returned edge cursor to continue. The API verifies the existing returned tags and follows linked orders.
+url: "{{shopify}}/graphql.json"
+query: |
+  query ConventionTransferDrafts($first: Int!, $after: String, $search: String!) {
+    draftOrders(
+      first: $first
+      after: $after
+      query: $search
+      sortKey: CREATED_AT
+      reverse: true
+    ) {
+      edges {
+        cursor
+        node {
+          id
+          name
+          createdAt
+          status
+          tags
+          email
+          note2
+          order {
+            id
+            name
+            email
+            displayFinancialStatus
+            cancelledAt
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+variables: |-
+  {
+    "first": 26,
+    "after": null,
+    "search": "tag:'synthetic-convention' AND tag:'alternative-payment'"
+  }
+settings: {}
+schema:
+  source: auto
+order: 3651

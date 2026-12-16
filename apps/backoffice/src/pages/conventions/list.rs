@@ -60,6 +60,7 @@ pub fn Conventions(query: String) -> Element {
                                     td { span { class: if item.preorder_enabled { "convention-status is-enabled" } else { "convention-status is-disabled" }, if item.preorder_enabled { "Enabled" } else { "Disabled" } } }
                                     td { div { class: "convention-row-actions",
                                         Link { to: Route::ConventionDetail { id: item.id.clone() }, class: "button-link ghost", aria_label: "Edit {item.name}", "Edit" }
+                                        Link { to: Route::ConventionOrders { id: item.id.clone(), query: String::new() }, class: "button-link ghost", aria_label: "Orders for {item.name}", "Orders" }
                                         super::delete::DeleteConvention { key: "{query}:{item.id}", id: item.id.clone(), name: item.name.clone(), request: mutation,
                                             on_deleted: { let previous_page = page > 1 && value.items.len() == 1; move |()| { if previous_page { navigator.replace(Route::Conventions { query: page_query(page - 1, enabled) }); } else { retry += 1; } } }
                                         }

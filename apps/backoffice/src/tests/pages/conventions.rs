@@ -74,6 +74,7 @@ async fn mounted_convention_list_renders_async_success_and_failure_without_other
     assert!(!html.contains("convention-name-action"));
     assert!(html.contains("content-heading"));
     assert!(html.contains(">Edit</a>"));
+    assert!(html.contains("Orders for Loaded event"));
     assert!(html.contains("Delete Loaded event"));
     assert!(html.contains("Actions"));
     assert!(html.contains("convention-status is-disabled"));

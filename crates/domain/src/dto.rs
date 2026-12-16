@@ -6,8 +6,9 @@ pub use common::PatchField;
 pub mod conventions;
 pub use conventions::{
     ConventionCurrencyOption, ConventionDTO, ConventionListResponse, ConventionOptionsResponse,
-    ConventionPaymentMethod, ConventionVariantChange, ConventionVariantDTO, ConventionVariantInput,
-    ConventionVariantListResponse, ConventionVariantsResponse, CreateConvention,
+    ConventionOrdersResponse, ConventionPaymentMethod, ConventionVariantChange,
+    ConventionVariantDTO, ConventionVariantInput, ConventionVariantListResponse,
+    ConventionVariantsResponse, CreateConvention, ListConventionOrdersQuery,
     ListConventionVariantsQuery, ListConventionsQuery, PatchConvention, PatchConventionVariants,
     ReplaceConventionVariants,
 };

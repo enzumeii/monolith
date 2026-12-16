@@ -45,6 +45,7 @@ impl Fixture {
         let now = Utc::now();
         let checkout = Checkout {
             id: Uuid::new_v4(),
+            customer_email: None,
             completion_version: 1,
             correlation_version: 1,
             payment_amount_minor: None,

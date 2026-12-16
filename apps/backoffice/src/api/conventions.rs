@@ -1,4 +1,5 @@
 use super::{ApiResult, valid_uuid_id};
+use domain::dto::conventions::{ConventionOrdersResponse, ListConventionOrdersQuery};
 use domain::dto::{
     CatalogueImage, ConventionDTO, ConventionListResponse, ConventionOptionsResponse,
     ConventionVariantDTO, CreateConvention, ListConventionVariantsQuery, ListConventionsQuery,
@@ -44,6 +45,12 @@ pub async fn options() -> ApiResult<ConventionOptionsResponse> {
 }
 pub async fn get(id: &str) -> ApiResult<ConventionDTO> {
     super::decode(super::uuid_request(Method::GET, "/admin/conventions", id)?).await
+}
+pub async fn orders(
+    id: &str,
+    query: ListConventionOrdersQuery,
+) -> ApiResult<ConventionOrdersResponse> {
+    super::decode(child_request(Method::GET, id, "orders")?.query(&query)).await
 }
 pub async fn create(input: CreateConvention) -> ApiResult<ConventionDTO> {
     super::decode(super::request(Method::POST, "/admin/conventions")?.json(&input)).await

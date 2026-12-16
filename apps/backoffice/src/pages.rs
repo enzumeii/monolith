@@ -26,4 +26,4 @@ mod scheduled_reports;
 pub use scheduled_reports::{ScheduledReportDetail, ScheduledReportHistory, ScheduledReports};
 
 mod conventions;
-pub use conventions::{ConventionCreate, ConventionDetail, Conventions};
+pub use conventions::{ConventionCreate, ConventionDetail, ConventionOrders, Conventions};

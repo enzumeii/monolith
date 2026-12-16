@@ -1,6 +1,6 @@
 use crate::{
     error::AppError,
-    models::checkout::{Checkout, RecoveryCode},
+    models::checkout::{Checkout, CheckoutPosition, RecoveryCode},
 };
 use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgPool};
@@ -34,6 +34,28 @@ pub(crate) async fn by_resource(
     .await?)
 }
 
+pub(crate) async fn convention_orders(
+    pool: &PgPool,
+    convention_id: Uuid,
+    after: Option<CheckoutPosition>,
+    limit: u32,
+) -> Result<Vec<Checkout>, AppError> {
+    Ok(sqlx::query_as(
+        "SELECT *
+         FROM checkouts
+         WHERE convention_id = $1
+           AND ($2::TIMESTAMPTZ IS NULL OR (created_at, id) < ($2, $3))
+         ORDER BY created_at DESC, id DESC
+         LIMIT $4",
+    )
+    .bind(convention_id)
+    .bind(after.map(|position| position.created_at))
+    .bind(after.map(|position| position.id))
+    .bind(i64::from(limit))
+    .fetch_all(pool)
+    .await?)
+}
+
 pub(crate) async fn insert(c: &mut PgConnection, checkout: &Checkout) -> Result<bool, AppError> {
     Ok(sqlx::query(
         "INSERT INTO checkouts (
@@ -41,10 +63,11 @@ pub(crate) async fn insert(c: &mut PgConnection, checkout: &Checkout) -> Result<
              convention_id, provider, provider_account_id, provider_environment,
              evidence_hash, required_tag_hashes, success_url, cancel_url, next_recovery_at,
              completion_version, convention_slug, payment_recording_state, correlation_version, created_at,
-             payment_amount_minor, payment_currency, shopify_amount_minor, shopify_currency
+             payment_amount_minor, payment_currency, shopify_amount_minor, shopify_currency,
+             customer_email
          )
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                 $17::TIMESTAMPTZ + INTERVAL '60 seconds', $13, $14, $15, $16, $17, $18, $19, $20, $21)
+                 $17::TIMESTAMPTZ + INTERVAL '60 seconds', $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
          ON CONFLICT (id) DO NOTHING",
     )
     .bind(checkout.id)
@@ -68,6 +91,7 @@ pub(crate) async fn insert(c: &mut PgConnection, checkout: &Checkout) -> Result<
     .bind(&checkout.payment_currency)
     .bind(checkout.shopify_amount_minor)
     .bind(&checkout.shopify_currency)
+    .bind(&checkout.customer_email)
     .execute(c)
     .await?
     .rows_affected()

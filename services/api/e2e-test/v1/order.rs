@@ -9,9 +9,9 @@ use axum::{body::Body, http::Request};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-async fn assert_private_data_absent(fixture: &TestFixture, id: &str) {
+async fn assert_other_private_data_absent(fixture: &TestFixture, id: &str) {
     let stored: Value = sqlx::query_scalar(
-        "SELECT to_jsonb(checkout)
+        "SELECT to_jsonb(checkout) - 'customer_email'
          FROM checkouts checkout
          WHERE id = $1",
     )
@@ -62,6 +62,7 @@ async fn checkout_reserves_authoritative_draft_and_retries_without_new_payment_f
         assert_eq!(first["status"], "requires_action");
         assert_eq!(first["next_action"]["type"], "redirect");
         assert!(first.get("order").is_none());
+        assert!(first.get("customer_email").is_none());
         assert!(first["reservation_expires_at"].as_str().is_some());
         let before = upstream.calls();
         // Discarding the first response models a caller that retries before saving it.
@@ -69,8 +70,8 @@ async fn checkout_reserves_authoritative_draft_and_retries_without_new_payment_f
         assert_eq!(retried, first);
         assert_eq!(upstream.payment_creates(), 1);
         let id = input["operation_id"].as_str().unwrap();
-        let stored: (String, String, String, Vec<u8>) = sqlx::query_as(
-            "SELECT draft_state, payment_state, draft_id, guest_secret_hash
+        let stored: (String, String, String, Vec<u8>, String) = sqlx::query_as(
+            "SELECT draft_state, payment_state, draft_id, guest_secret_hash, customer_email
              FROM checkouts
              WHERE id = $1",
         )
@@ -82,7 +83,8 @@ async fn checkout_reserves_authoritative_draft_and_retries_without_new_payment_f
         assert_eq!(stored.1, "requires_action");
         assert_eq!(stored.3.len(), 32);
         assert_ne!(stored.3, hex::decode(SECRET).unwrap());
-        assert_private_data_absent(&fixture, id).await;
+        assert_eq!(stored.4, "buyer@example.test");
+        assert_other_private_data_absent(&fixture, id).await;
         assert_eq!(upstream.count("CreateDraftOrder"), 1);
         assert!(upstream.count("CheckoutDraft") >= 1);
         assert_eq!(upstream.payment_creates(), 1);
@@ -456,7 +458,7 @@ async fn checkout_paid_return_and_authenticated_duplicate_webhook_complete_same_
         assert_eq!(persisted.0, "paid");
         assert_eq!(persisted.1, "completed");
         assert!(persisted.2.starts_with("gid://shopify/Order/"));
-        assert_private_data_absent(&fixture, id).await;
+        assert_other_private_data_absent(&fixture, id).await;
         let logs = client.logs();
         assert!(!logs.contains(SECRET));
         assert!(!logs.contains("buyer@example.test"));
@@ -1344,7 +1346,7 @@ async fn checkout_missing_draft_id_requires_unique_complete_exact_evidence() {
                 .status(),
             502
         );
-        assert_private_data_absent(&fixture, id).await;
+        assert_other_private_data_absent(&fixture, id).await;
         upstream.clear_fault();
         upstream.search_mode(mode);
         let response = client.send(verify(id, Some(SECRET))).await.unwrap();
@@ -1372,7 +1374,7 @@ async fn checkout_missing_draft_id_requires_unique_complete_exact_evidence() {
         } else {
             assert!(body.get("money").is_none());
         }
-        assert_private_data_absent(&fixture, id).await;
+        assert_other_private_data_absent(&fixture, id).await;
     }
 }
 
@@ -1446,7 +1448,7 @@ async fn checkout_never_attempted_requires_original_body_and_busy_without_draft_
     .await
     .unwrap();
     assert_eq!(upstream.count("CreateDraftOrder"), 0);
-    assert_private_data_absent(&fixture, id).await;
+    assert_other_private_data_absent(&fixture, id).await;
     upstream.clear_fault();
     let calls = upstream.calls().len();
     let response = client.send(verify(id, Some(SECRET))).await.unwrap();
@@ -1583,7 +1585,7 @@ async fn checkout_gateway_fingerprint_prevents_changed_recovery_request() {
                 .status(),
             502
         );
-        assert_private_data_absent(&fixture, id).await;
+        assert_other_private_data_absent(&fixture, id).await;
         upstream.clear_fault();
         sqlx::query(
             "UPDATE checkouts
@@ -1669,7 +1671,7 @@ async fn checkout_post_mutation_link_save_faults_recover_original_draft_and_gate
                 assert_eq!(interrupted["payment_state"], "not_started");
                 assert!(interrupted["gateway_request_fingerprint"].is_null());
             }
-            assert_private_data_absent(&fixture, id).await;
+            assert_other_private_data_absent(&fixture, id).await;
             sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
                 "DROP TRIGGER {prefix}_checkout_fault ON checkouts;
                  DROP FUNCTION {prefix}_checkout_fault();"
@@ -1741,7 +1743,7 @@ async fn checkout_post_mutation_link_save_faults_recover_original_draft_and_gate
                 );
                 assert_eq!(recovered["draft_id"], interrupted["draft_id"]);
             }
-            assert_private_data_absent(&fixture, id).await;
+            assert_other_private_data_absent(&fixture, id).await;
         }
     }
 }

@@ -9,6 +9,7 @@ pub fn router() -> Router<AppState> {
         )
         .route("/catalogue", get(handlers::catalogue::get))
         .route("/options", get(handlers::conventions::options))
+        .route("/{id}/orders", get(handlers::conventions::orders))
         .route(
             "/{id}",
             get(handlers::conventions::get)

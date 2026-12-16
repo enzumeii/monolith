@@ -1,6 +1,22 @@
 use crate::error::AppError;
 use chrono::{DateTime, NaiveDate, Utc};
 use domain::dto::{ConventionPaymentMethod, ConventionVariantInput, CreateConvention, PatchField};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use super::checkout::CheckoutPosition;
+
+pub(crate) const MAX_SHOPIFY_DRAFT_CURSOR_BYTES: usize = 2048;
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ConventionOrdersCursor {
+    pub convention_id: Uuid,
+    pub checkout: Option<CheckoutPosition>,
+    pub draft: Option<String>,
+    pub drafts_done: bool,
+}
+
 #[derive(Clone, Debug, sqlx::FromRow)]
 pub(crate) struct Convention {
     pub id: uuid::Uuid,

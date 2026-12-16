@@ -10,6 +10,7 @@ pub(super) fn checkout() -> Checkout {
     let lines = BTreeMap::from([("gid://shopify/ProductVariant/2".into(), 2)]);
     Checkout {
         id,
+        customer_email: None,
         completion_version: 1,
         correlation_version: 1,
         convention_slug: None,

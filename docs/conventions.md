@@ -62,6 +62,15 @@ Controlled tests do not establish actual wallet eligibility, live gateway accept
 | Markdown | Shared CommonMark preview escapes raw HTML and sanitizes a strict element/attribute/link allowlist; no executable embedded HTML, CSS, images or unsafe schemes |
 | Shared presentation | Shared headings compose title/back/actions and wrap long names. Shared interactive tables provide named keyboard-scroll regions and preserve feature-specific classes. Buttons use the existing theme palette and disabled affordances. LogoPicker owns the file box, selected-image preview and rounded discard action for both creation and detail. Feature requests remain backoffice-owned |
 
+## Backoffice convention orders
+
+| Field or action | Behavior |
+| --- | --- |
+| Entry | Open **Orders** from a Conventions list row or the convention editor. Existing administrator authentication applies. |
+| Stripe and PayPal | The list uses saved checkout status, payment amount and currency, and the linked order or draft ID. New checkout attempts store the submitted email. Older records may have missing fields. |
+| QR and bank transfer | Matching Shopify drafts have exactly the three tags written at checkout, covering the convention slug, `alternative-payment` and QR marker. The draft note supplies the transfer total. The draft number remains the transfer reference after Shopify creates the order. |
+| Pagination and attribution | The list runs newest first by checkout or draft creation. Records with ambiguous convention tags are omitted. The Orders read makes no Shopify mutations. |
+
 ## Logo upload and read
 
 ```mermaid

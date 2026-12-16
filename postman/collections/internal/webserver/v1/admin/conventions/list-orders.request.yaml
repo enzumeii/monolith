@@ -1,0 +1,16 @@
+$kind: http-request
+description: >-
+  Read convention orders with inherited Admin or Super Admin bearer authentication.
+  Replace the synthetic convention ID with a test convention. The 200 response
+  contains convention_name, items, and next_cursor. For example, a pending draft
+  may have status awaiting_transfer and payment_method alternative_payment.
+  Append the returned next_cursor as the cursor query parameter for the next page.
+  Responses are no-store. Invalid input returns 400, missing authentication 401,
+  an unknown convention 404, and an upstream failure 502, 503 or 504.
+url: "{{server}}/v1/admin/conventions/:convention_id/orders?per_page=25"
+method: GET
+queryParams:
+  per_page: "25"
+pathVariables:
+  convention_id: 00000000-0000-4000-8000-000000000001
+order: 6100

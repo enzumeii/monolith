@@ -211,6 +211,31 @@ pub(crate) async fn recover_claimed(
     }
 }
 
+pub(super) fn response_status(checkout: &Checkout, busy: bool) -> CheckoutStatus {
+    if terminal_unpaid(checkout) {
+        CheckoutStatus::Unpaid
+    } else if checkout.completion_state == CompletionState::Completed {
+        CheckoutStatus::Completed
+    } else if checkout.draft_state == DraftState::Uncertain
+        || checkout.payment_state == PaymentState::Uncertain
+        || checkout.completion_state == CompletionState::Uncertain
+        || (checkout.payment_state == PaymentState::Paid
+            && checkout
+                .reservation_expires_at
+                .is_none_or(|expiry| expiry <= Utc::now()))
+    {
+        CheckoutStatus::ReconciliationRequired
+    } else if busy {
+        CheckoutStatus::Processing
+    } else {
+        match checkout.payment_state {
+            PaymentState::RequiresAction => CheckoutStatus::RequiresAction,
+            PaymentState::Unpaid => CheckoutStatus::Unpaid,
+            _ => CheckoutStatus::Processing,
+        }
+    }
+}
+
 async fn advance(
     pool: &PgPool,
     clients: &CheckoutClients<'_>,
@@ -513,30 +538,6 @@ fn terminal_unpaid(checkout: &Checkout) -> bool {
         && checkout.completion_state == CompletionState::NotStarted
         && checkout.payment_recording_state
             == crate::models::checkout::PaymentRecordingState::NotStarted
-}
-fn response_status(checkout: &Checkout, busy: bool) -> CheckoutStatus {
-    if terminal_unpaid(checkout) {
-        CheckoutStatus::Unpaid
-    } else if checkout.completion_state == CompletionState::Completed {
-        CheckoutStatus::Completed
-    } else if checkout.draft_state == DraftState::Uncertain
-        || checkout.payment_state == PaymentState::Uncertain
-        || checkout.completion_state == CompletionState::Uncertain
-        || (checkout.payment_state == PaymentState::Paid
-            && checkout
-                .reservation_expires_at
-                .is_none_or(|expiry| expiry <= Utc::now()))
-    {
-        CheckoutStatus::ReconciliationRequired
-    } else if busy {
-        CheckoutStatus::Processing
-    } else {
-        match checkout.payment_state {
-            PaymentState::RequiresAction => CheckoutStatus::RequiresAction,
-            PaymentState::Unpaid => CheckoutStatus::Unpaid,
-            _ => CheckoutStatus::Processing,
-        }
-    }
 }
 
 #[cfg(test)]
